@@ -76,7 +76,7 @@
 %       information, and elevation entropy as terrain features for underwater terrain navigation)
 @article{wang2015construction,
   title={Construction method of the topographical features model for underwater terrain navigation},
-  author={Wang, Lihui and Yu, Le},
+  author={Wang, Lihui and Yu, Le and Zhu, Yanhua},
   journal={Polish Maritime Research},
   volume={22},
   number={S1},
@@ -317,7 +317,9 @@
   title={Waypoint planning for autonomous underwater vehicles with terrain relative navigation},
   author={Krukowski, Steven and Rock, Stephen},
   booktitle={Proc. OCEANS 2016 MTS/IEEE Monterey},
+  pages={1--7},
   year={2016},
+  doi={10.1109/OCEANS.2016.7761180},
   organization={IEEE}
 }
 
@@ -466,4 +468,198 @@
   journal={IEEE Robotics and Automation Letters},
   volume={7}, number={4}, pages={8729--8736}, year={2022},
   doi={10.1109/LRA.2022.3182807}, publisher={IEEE}
+}
+
+% =========================================================
+% Added for the extended related work (metadata checked against Crossref)
+% =========================================================
+
+% ---------------------------------------------------------- TRN filtering
+% [VERIFIED] Crossref https://doi.org/10.1109/TSP.2006.881176
+@article{karlsson2006bayesian,
+  title={Bayesian surface and underwater navigation},
+  author={Karlsson, R. and Gustafsson, F.},
+  journal={IEEE Transactions on Signal Processing},
+  volume={54},
+  number={11},
+  pages={4204--4213},
+  year={2006},
+  doi={10.1109/TSP.2006.881176},
+  publisher={IEEE}
+}
+
+% [VERIFIED] Crossref https://doi.org/10.1109/TAES.2009.5310306
+@article{nordlund2009marginalized,
+  title={Marginalized particle filter for accurate and reliable terrain-aided navigation},
+  author={Nordlund, P.-J. and Gustafsson, F.},
+  journal={IEEE Transactions on Aerospace and Electronic Systems},
+  volume={45},
+  number={4},
+  pages={1385--1399},
+  year={2009},
+  doi={10.1109/TAES.2009.5310306},
+  publisher={IEEE}
+}
+
+% [VERIFIED] Crossref https://doi.org/10.1109/OCEANS.2010.5664076
+@inproceedings{anonsen2010analysis,
+  title={An analysis of real-time terrain aided navigation results from a {HUGIN} {AUV}},
+  author={Anonsen, Kjetil Bergh and Hagen, O. K.},
+  booktitle={Proc. OCEANS 2010 MTS/IEEE Seattle},
+  pages={1--9},
+  year={2010},
+  doi={10.1109/OCEANS.2010.5664076},
+  organization={IEEE}
+}
+
+% ---------------------------------------------------------- estimation bounds
+% [VERIFIED] Crossref https://doi.org/10.1109/18.556118
+@article{bell1997extended,
+  title={Extended {Ziv-Zakai} lower bound for vector parameter estimation},
+  author={Bell, Kristine L. and Steinberg, Yossef and Ephraim, Yariv and Van Trees, Harry L.},
+  journal={IEEE Transactions on Information Theory},
+  volume={43},
+  number={2},
+  pages={624--637},
+  year={1997},
+  doi={10.1109/18.556118},
+  publisher={IEEE}
+}
+
+% ---------------------------------------------------------- planning for TRN / belief-space planning
+% [VERIFIED] Crossref https://doi.org/10.1016/j.isatra.2020.04.007
+@article{ma2020auv,
+  title={An {AUV} localization and path planning algorithm for terrain-aided navigation},
+  author={Ma, Teng and Li, Ye and Zhao, Yuxin and Jiang, Yanqing and Cong, Zheng and Zhang, Qiang and Xu, Shuo},
+  journal={ISA Transactions},
+  volume={103},
+  pages={215--227},
+  year={2020},
+  doi={10.1016/j.isatra.2020.04.007},
+  publisher={Elsevier}
+}
+
+% [VERIFIED] Crossref https://doi.org/10.1177/0278364918759606
+@article{pathak2018unified,
+  title={A unified framework for data association aware robust belief space planning and perception},
+  author={Pathak, Shashank and Thomas, Antony and Indelman, Vadim},
+  journal={The International Journal of Robotics Research},
+  volume={37},
+  number={2--3},
+  pages={287--315},
+  year={2018},
+  doi={10.1177/0278364918759606},
+  publisher={SAGE}
+}
+
+% ---------------------------------------------------------- active SLAM / perception-aware planning (RA-L)
+% [VERIFIED] Crossref https://doi.org/10.1109/LRA.2024.3420817
+@article{bai2024graph,
+  title={Graph-based {SLAM}-aware exploration with prior topo-metric information},
+  author={Bai, Ruofei and Guo, Hongliang and Yau, Wei-Yun and Xie, Lihua},
+  journal={IEEE Robotics and Automation Letters},
+  volume={9},
+  number={9},
+  pages={7597--7604},
+  year={2024},
+  doi={10.1109/LRA.2024.3420817},
+  publisher={IEEE}
+}
+
+% [VERIFIED] Crossref https://doi.org/10.1109/LRA.2026.3710053
+@article{shi2026perception,
+  title={Perception-aware autonomous exploration in feature-limited environments},
+  author={Shi, Moji and de Silva, Rajitha and Yu, Hang and Polvara, Riccardo and Popovi{\'c}, Marija},
+  journal={IEEE Robotics and Automation Letters},
+  volume={11},
+  number={8},
+  pages={9970--9977},
+  year={2026},
+  doi={10.1109/LRA.2026.3710053},
+  publisher={IEEE}
+}
+
+% [VERIFIED] Crossref https://doi.org/10.1109/LRA.2022.3190087
+@article{masnavi2022visibility,
+  title={Visibility-aware navigation with batch projection augmented cross-entropy method over a learned occlusion cost},
+  author={Masnavi, Houman and Shrestha, Jatan and Mishra, Manav and Sujit, P. B. and Kruusam{\"a}e, Karl and Singh, Arun Kumar},
+  journal={IEEE Robotics and Automation Letters},
+  volume={7},
+  number={4},
+  pages={9366--9373},
+  year={2022},
+  doi={10.1109/LRA.2022.3190087},
+  publisher={IEEE}
+}
+
+% ---------------------------------------------------------- MPPI variants (RA-L)
+% [VERIFIED] Crossref https://doi.org/10.1109/LRA.2022.3192800
+@article{kim2022smooth,
+  title={Smooth model predictive path integral control without smoothing},
+  author={Kim, Taekyung and Park, Gyuhyun and Kwak, Kiho and Bae, Jihwan and Lee, Wonsuk},
+  journal={IEEE Robotics and Automation Letters},
+  volume={7},
+  number={4},
+  pages={10406--10413},
+  year={2022},
+  doi={10.1109/LRA.2022.3192800},
+  publisher={IEEE}
+}
+
+% [VERIFIED] Crossref https://doi.org/10.1109/LRA.2022.3192772
+@article{mohamed2022autonomous,
+  title={Autonomous navigation of {AGVs} in unknown cluttered environments: Log-{MPPI} control strategy},
+  author={Mohamed, Ihab S. and Yin, Kai and Liu, Lantao},
+  journal={IEEE Robotics and Automation Letters},
+  volume={7},
+  number={4},
+  pages={10240--10247},
+  year={2022},
+  doi={10.1109/LRA.2022.3192772},
+  publisher={IEEE}
+}
+
+% [VERIFIED] Crossref https://doi.org/10.1109/LRA.2021.3057563
+@article{gandhi2021robust,
+  title={Robust model predictive path integral control: Analysis and performance guarantees},
+  author={Gandhi, Manan S. and Vlahov, Bogdan and Gibson, Jason and Williams, Grady and Theodorou, Evangelos A.},
+  journal={IEEE Robotics and Automation Letters},
+  volume={6},
+  number={2},
+  pages={1423--1430},
+  year={2021},
+  doi={10.1109/LRA.2021.3057563},
+  publisher={IEEE}
+}
+
+% [VERIFIED] Crossref https://doi.org/10.1109/ICRA48891.2023.10161100
+@inproceedings{yin2023risk,
+  title={Risk-aware model predictive path integral control using conditional value-at-risk},
+  author={Yin, Ji and Zhang, Zhiyuan and Tsiotras, Panagiotis},
+  booktitle={Proc. IEEE International Conference on Robotics and Automation (ICRA)},
+  pages={7937--7943},
+  year={2023},
+  doi={10.1109/ICRA48891.2023.10161100}
+}
+
+% ---------------------------------------------------------- MPPI on marine vehicles
+% [VERIFIED] Crossref https://doi.org/10.1109/ICRA48891.2023.10161511
+@inproceedings{streichenberg2023multi,
+  title={Multi-agent path integral control for interaction-aware motion planning in urban canals},
+  author={Streichenberg, Lucas and Trevisan, Elia and Chung, Jen Jen and Siegwart, Roland and Alonso-Mora, Javier},
+  booktitle={Proc. IEEE International Conference on Robotics and Automation (ICRA)},
+  pages={1379--1385},
+  year={2023},
+  doi={10.1109/ICRA48891.2023.10161511}
+}
+
+% [VERIFIED] Crossref https://doi.org/10.23919/OCEANS52994.2023.10337206
+@inproceedings{nicolay2023enhancing,
+  title={Enhancing {AUV} autonomy with model predictive path integral control},
+  author={Nicolay, Pierre and Petillot, Yvan and Marfeychuk, Mykhaylo and Wang, Sen and Carlucho, Ignacio},
+  booktitle={Proc. OCEANS 2023 - MTS/IEEE U.S. Gulf Coast},
+  pages={1--10},
+  year={2023},
+  doi={10.23919/OCEANS52994.2023.10337206},
+  organization={IEEE}
 }
