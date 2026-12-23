@@ -474,8 +474,30 @@ AC-MPPI had the highest success rate at every initial uncertainty (Fig.~\ref{fig
 \end{figure}
 
 \subsection{Computation Time}
-% TODO: fill in after the timing runs.
-Precomputing $\JA$ took \tbd{XX}~s per map, once before the mission. AC-MPPI required \tbd{XX}~ms per replanning on average (\tbd{XX}~ms at most), comparable to Fisher-MPPI (\tbd{XX}~ms) and well within the replanning period of $10$~s.
+\label{sec:comp}
+All MPPI planners replanned well within the replanning period $T_r$ (Table~\ref{tab:time}). The AC map took the longest to compute, but it is needed only once, before departure.
+
+\begin{table}
+\caption{Computation time with each information map.}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+% TODO: replace each XX / XX by mean / maximum in ms, measured on the experiment computer with one thread (without the first call, in which numba compiles).
+% Map: all belief levels of one terrain.  A*: InfoAStar(...).plan().  MPPI: MPPIDyn.command().  Straight-LOS: LOSGuidance.heading().  Then check the two sentences above.
+\begin{tabular}{l c c c c}
+\toprule
+\textbf{Mean / max [ms]} & \textbf{Fisher} & \textbf{Std} & \textbf{Entropy} & \textbf{AC} \\
+\midrule
+Map, once before departure & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} \\
+A*, once before departure  & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} \\
+MPPI, each replanning      & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} \\
+\midrule
+Straight-LOS, each update  & \multicolumn{4}{c}{\tbd{XX / XX}} \\
+\bottomrule
+\end{tabular}
+\label{tab:time}
+\vspace{-10pt}
+\end{table}
 
 
 %% ---------------------------------------------------------------
