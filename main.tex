@@ -341,8 +341,7 @@ and the cheaper of $\bar{U}$ and $U_{\mathrm{dir}}$ is executed. Its first comma
 \subsection{Simulation Setup}
 \label{sec:setup}
 \subsubsection{Simulator}
-The missions were simulated in Stonefish~1.6~\cite{cieslak2019stonefish} with the REMUS~100 dynamics model of Section~\ref{sec:problem}-A and the parameters of Table~\ref{tab:params}. The simulated seafloor was also the navigation map (no map error), and there were no currents. Each method made $100$ runs per route: $33$ random seeds, each at $\sigma_0 = 30$, $50$, and $70$~m, and one more seed at $50$~m. The seeds, which set the initial offset, all sensor errors, and the PF random streams, were shared by all methods. The same seeds were run again with $\sigma_0 = 10$, $100$, and $150$~m (Section~\ref{sec:sigma}), which gives \tbd{XX} runs in total, excluding those that started off the map.
-% TODO: total after the sigma0 runs on S8--S10 (9000 main runs + 6264 valid sweep runs on S1--S7 + up to 2700 on S8--S10).
+The missions were simulated in Stonefish~1.6~\cite{cieslak2019stonefish} with the REMUS~100 dynamics model of Section~\ref{sec:problem}-A and the parameters of Table~\ref{tab:params}. The simulated seafloor was also the navigation map (no map error), and there were no currents. Each method made $100$ runs per route: $33$ random seeds, each at $\sigma_0 = 30$, $50$, and $70$~m, and one more seed at $50$~m. The seeds, which set the initial offset, all sensor errors, and the PF random streams, were shared by all methods. The same seeds were run again with $\sigma_0 = 10$, $100$, and $150$~m (Section~\ref{sec:sigma}), excluding the few runs whose true start lay off the map.
 
 \subsubsection{Routes}
 The ten routes (S1--S10) are $1.4$~km long, each on a $2$~km~$\times$~$2$~km crop of NOAA BlueTopo multibeam bathymetry\footnote{\url{https://nauticalcharts.noaa.gov/data/bluetopo.html}} at $5$~m resolution and at depths of $12$ to $63$~m (Table~\ref{tab:terrain}). The terrain comprises parallel stripes with an isolated outcrop (S1, Fig.~\ref{fig:terrains}), a channel between shallower banks (S2, S3, S6), a smooth seafloor bordered by an irregular sand-wave field (S4) or by rugged relief (S5), faint parallel stripes (S7, S10), patches of rough relief (S8), and a smooth slope bordered by steps (S9).
@@ -351,7 +350,7 @@ The ten routes (S1--S10) are $1.4$~km long, each on a $2$~km~$\times$~$2$~km cro
 Nine methods were compared (Table~\ref{tab:overall}). Straight-LOS follows the straight line to the goal with line-of-sight (LOS) guidance. The others combine a planner, A* or MPPI, with one of the maps of Table~\ref{tab:measures}. The A* planners plan once from the initial estimate on a $20$~m grid with the edge cost (length)$\times(1 + \lambda\bar{e})$, where $\bar{e} \in [0, 1]$ is the expected error after one pass (Fig.~\ref{fig:terrains}), rescaled over the map, and follow the plan with LOS guidance. The MPPI planners use~\eqref{eq:prediction} with the respective map and replan every $T_r$ from the current PF estimate and covariance. Since the depth varies little relative to its mean, the entropy measure is nearly proportional to the variance, and the Std and Entropy maps almost coincide (correlation of their logarithms above $0.98$ on every route). All planner parameters were fixed before the evaluation and are the same on all routes.
 
 \subsubsection{Metrics}
-A run ends with a success, a false arrival, or a timeout (Section~\ref{sec:problem}-C), or when the vehicle leaves the map. The time limit $T_{\max} = 4700$~s is about five times the duration of the direct route. It was initially $2350$~s and was doubled because many MPPI runs had localized the vehicle but not yet arrived, so Fig.~\ref{fig:budget} shows the success rate for every limit up to $4700$~s. Since all methods share the same seeds, two success rates are compared with the exact McNemar test, which considers only the runs in which one method succeeded and the other failed. Arrival times are compared by the median difference over the runs in which both methods succeeded, with confidence intervals bootstrapped over (route, seed) pairs, since the seeds repeat across $\sigma_0$. All simulations ran on a $16$-core Linux computer (\tbd{[CPU, RAM]}).
+A run ends with a success, a false arrival, or a timeout (Section~\ref{sec:problem}-C), or when the vehicle leaves the map. The time limit $T_{\max} = 4700$~s is about five times the duration of the direct route. It was initially $2350$~s and was doubled because many MPPI runs had localized the vehicle but not yet arrived, so Fig.~\ref{fig:budget} shows the success rate for every limit up to $4700$~s. Since all methods share the same seeds, two success rates are compared with the exact McNemar test, which considers only the runs in which one method succeeded and the other failed, and a difference is called significant if $p < 0.01$. Arrival times are compared by the median difference over the runs in which both methods succeeded, with confidence intervals bootstrapped over (route, seed) pairs, since the seeds repeat across $\sigma_0$. All simulations ran on a $16$-core Linux computer (\tbd{[CPU, RAM]}).
 
 \begin{table}
   \centering
@@ -461,10 +460,19 @@ AC-MPPI matched or exceeded every other method for all $T_{\max} \ge 1650$~s (Fi
 
 \subsection{Initial Uncertainty}
 \label{sec:sigma}
-% TODO: fill in after the runs with sigma0 = 10, 100, 150 m on S8--S10 (stonefish_sim/nav/run_sigma_s8_s10.py).
-% Known values on S1--S7 alone: AC-MPPI 97--100%, Fisher-MPPI 88--93% (p < 0.005 at each sigma0), every method >= 83% at 10 m,
-% the other seven methods 54--72% at 150 m, 4 runs per method excluded (true start off the map).
-For $\sigma_0$ from $10$ to $150$~m, AC-MPPI succeeded in \tbd{XX--XX}\% of the runs and Fisher-MPPI in \tbd{XX--XX}\% ($p < \tbd{XX}$ at each $\sigma_0$, excluding runs whose true start lay off the map). At $10$~m, the belief is already narrower than most terrain features, and every method exceeded \tbd{XX}\%. At $150$~m, the methods other than AC- and Fisher-MPPI reached only \tbd{XX--XX}\%.
+% TODO: Fig. 8 shows S1--S7 until the runs with sigma0 = 10, 100, 150 m on S8--S10 exist (stonefish_sim/nav/run_sigma_s8_s10.py).
+% Then rerun scripts/ral_figures_stonefish.py sigma, which adds these routes automatically, check the two sentences, and update the caption.
+AC-MPPI had the highest success rate at every initial uncertainty (Fig.~\ref{fig:sigma}), significantly higher than that of Fisher-MPPI. The remaining methods came closer only at the smallest $\sigma_0$, where the initial belief is already narrower than most terrain features.
+
+\begin{figure}
+  \centering
+  % Generated by scripts/ral_figures_stonefish.py sigma.
+  \includegraphics[width=\linewidth]{figs/fig_initial_uncertainty.pdf}
+  \vspace{-14pt}
+  \caption{Success rate for each initial uncertainty $\sigma_0$ on routes \tbd{S1--S7} (methods as in Fig.~\ref{fig:budget}).}
+  \label{fig:sigma}
+  \vspace{-12pt}
+\end{figure}
 
 \subsection{Computation Time}
 % TODO: fill in after the timing runs.
