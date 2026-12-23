@@ -485,7 +485,9 @@ AC-MPPI had the highest success rate at every initial uncertainty (Fig.~\ref{fig
   % Source: final_results/COMPUTE_TIME.md, Sections 1 to 3 (seed 600, ten routes, six sigma0, i.e., 60 runs per method, without compilation), rounded to 1 ms.
   \begin{tabular}{l c c c c}
     \toprule
-    \textbf{Mean / max [ms]} & \textbf{Fisher} & \textbf{Std} & \textbf{Entropy} & \textbf{AC} \\
+    & \multicolumn{4}{c}{\textbf{Mean / max time [ms]}} \\
+    \cmidrule(lr){2-5}
+    \textbf{Method} & \textbf{Fisher} & \textbf{Std} & \textbf{Entropy} & \textbf{AC} \\
     \midrule
     A*, once before departure  & 46 / 75 & 41 / 62 & 42 / 86 & 51 / 93 \\
     MPPI, each replanning      & 82 / 159 & 65 / 138 & 65 / 145 & 97 / 179 \\
