@@ -475,7 +475,7 @@ AC-MPPI had the highest success rate at every initial uncertainty (Fig.~\ref{fig
 
 \subsection{Computation Time}
 \label{sec:comp}
-All MPPI planners replanned well within the replanning period $T_r$ (Table~\ref{tab:time}). The AC map took the longest to compute, but it is needed only once, before departure.
+With the maps precomputed, all MPPI planners replanned well within the replanning period $T_r$ (Table~\ref{tab:time}).
 
 \begin{table}
 \caption{Computation time with each information map.}
@@ -483,12 +483,11 @@ All MPPI planners replanned well within the replanning period $T_r$ (Table~\ref{
 \footnotesize
 \setlength{\tabcolsep}{3pt}
 % TODO: replace each XX / XX by mean / maximum in ms, measured on the experiment computer with one thread (without the first call, in which numba compiles).
-% Map: all belief levels of one terrain.  A*: InfoAStar(...).plan().  MPPI: MPPIDyn.command().  Straight-LOS: LOSGuidance.heading().  Then check the two sentences above.
+% A*: InfoAStar(...).plan().  MPPI: MPPIDyn.command().  Straight-LOS: LOSGuidance.heading().  Then check the sentence above against the maxima.
 \begin{tabular}{l c c c c}
 \toprule
 \textbf{Mean / max [ms]} & \textbf{Fisher} & \textbf{Std} & \textbf{Entropy} & \textbf{AC} \\
 \midrule
-Map, once before departure & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} \\
 A*, once before departure  & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} \\
 MPPI, each replanning      & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} \\
 \midrule
