@@ -15,6 +15,11 @@
 % Placeholders for results / numbers that are not available yet (shown in red)
 \newcommand{\tbd}[1]{\textcolor{red}{#1}}
 
+% Kind of the following captions, for a table that shares a float with a figure
+\makeatletter
+\newcommand{\captiontype}[1]{\def\@captype{#1}}
+\makeatother
+
 % Shorthand macros
 \DeclareMathOperator{\tr}{tr}
 \newcommand{\bp}{\mathbf{p}}
@@ -470,33 +475,31 @@ AC-MPPI had the highest success rate at every initial uncertainty (Fig.~\ref{fig
   \vspace{-14pt}
   \caption{Success rate over the ten routes for each initial uncertainty $\sigma_0$ (methods as in Fig.~\ref{fig:budget}).}
   \label{fig:sigma}
-  \vspace{-12pt}
+  \vspace{8pt}
+  % The table shares this float, so that it always stands directly below the figure.
+  \captiontype{table}
+  \caption{Computation time with each information map.}
+  \label{tab:time}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  % TODO: replace each XX / XX by mean / maximum in ms, measured on the experiment computer with one thread (without the first call, in which numba compiles).
+  % A*: InfoAStar(...).plan().  MPPI: MPPIDyn.command().  Straight-LOS: LOSGuidance.heading().  Then check the sentence in the text against the maxima.
+  \begin{tabular}{l c c c c}
+    \toprule
+    \textbf{Mean / max [ms]} & \textbf{Fisher} & \textbf{Std} & \textbf{Entropy} & \textbf{AC} \\
+    \midrule
+    A*, once before departure  & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} \\
+    MPPI, each replanning      & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} \\
+    \midrule
+    Straight-LOS, each update  & \multicolumn{4}{c}{\tbd{XX / XX}} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{-10pt}
 \end{figure}
 
 \subsection{Computation Time}
 \label{sec:comp}
 With the maps precomputed, all MPPI planners replanned well within the replanning period $T_r$ (Table~\ref{tab:time}).
-
-\begin{table}
-\caption{Computation time with each information map.}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-% TODO: replace each XX / XX by mean / maximum in ms, measured on the experiment computer with one thread (without the first call, in which numba compiles).
-% A*: InfoAStar(...).plan().  MPPI: MPPIDyn.command().  Straight-LOS: LOSGuidance.heading().  Then check the sentence above against the maxima.
-\begin{tabular}{l c c c c}
-\toprule
-\textbf{Mean / max [ms]} & \textbf{Fisher} & \textbf{Std} & \textbf{Entropy} & \textbf{AC} \\
-\midrule
-A*, once before departure  & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} \\
-MPPI, each replanning      & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} & \tbd{XX / XX} \\
-\midrule
-Straight-LOS, each update  & \multicolumn{4}{c}{\tbd{XX / XX}} \\
-\bottomrule
-\end{tabular}
-\label{tab:time}
-\vspace{-10pt}
-\end{table}
 
 
 %% ---------------------------------------------------------------
