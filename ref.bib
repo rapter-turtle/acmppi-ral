@@ -8,14 +8,13 @@
 %    and deliberately excluded.)
 %
 % VERIFICATION NOTE (2026-10-22):
-%   [WEB]    = title / authors / venue / year confirmed by WebSearch.
-%   [MEMORY] = well-known reference written from memory;
-%              double-check volume / pages / DOI before submission.
+%   [WEB]      = title / authors / venue / year confirmed by WebSearch.
+%   [VERIFIED] = venue / volume / pages / year match the Crossref record (2026-12-23).
+%   [NOTES]    = read for the RA-L survey, metadata from Crossref.
 % =========================================================
 
-
 % ---------------------------------------------------------- AUV navigation / TRN
-% [MEMORY] IEEE JOE 39(1):131-149, 2014
+% [VERIFIED] IEEE JOE 39(1):131-149, 2014
 @article{paull2014auv,
   title={{AUV} navigation and localization: A review},
   author={Paull, Liam and Saeedi, Sajad and Seto, Mae and Li, Howard},
@@ -27,7 +26,7 @@
   publisher={IEEE}
 }
 
-% [MEMORY] IEEE Control Systems Magazine 19(3):33-40, 1999
+% [VERIFIED] IEEE Control Systems Magazine 19(3):33-40, 1999
 @article{bergman1999terrain,
   title={Terrain navigation using {Bayesian} statistics},
   author={Bergman, Niclas and Ljung, Lennart and Gustafsson, Fredrik},
@@ -39,7 +38,7 @@
   publisher={IEEE}
 }
 
-% [MEMORY] IEEE JOE 29(3):906-915, 2004 (also cited in the 2017 OCEANS paper of the lab)
+% [VERIFIED] IEEE JOE 29(3):906-915, 2004
 @article{nygren2004terrain,
   title={Terrain navigation for underwater vehicles using the correlator method},
   author={Nygren, Ingemar and Jansson, Magnus},
@@ -51,17 +50,7 @@
   publisher={IEEE}
 }
 
-% [WEB] OCEANS 2010 MTS/IEEE Seattle, doi 10.1109/OCEANS.2010.5664372
-@inproceedings{carreno2010survey,
-  title={A survey on terrain based navigation for {AUVs}},
-  author={Carre{\~n}o, Sebastian and Wilson, Philip and Ridao, Pere and Petillot, Yvan},
-  booktitle={Proc. OCEANS 2010 MTS/IEEE Seattle},
-  pages={1--7},
-  year={2010},
-  organization={IEEE}
-}
-
-% [MEMORY] Ocean Engineering 139:250-264, 2017 (Elsevier, SCIE)
+% [VERIFIED] Ocean Engineering 139:250-264, 2017 (Elsevier, SCIE)
 @article{melo2017survey,
   title={Survey on advances on terrain based navigation for autonomous underwater vehicles},
   author={Melo, Jos{\'e} and Matos, An{\'i}bal},
@@ -82,28 +71,6 @@
   number={S1},
   pages={121--125},
   year={2015}
-}
-
-% [WEB] OCEANS 2008 MTS/IEEE Quebec City (Stanford ARL publication list)
-@inproceedings{meduna2008low,
-  title={Low-cost terrain relative navigation for long-range {AUVs}},
-  author={Meduna, Deborah K. and Rock, Stephen M. and McEwen, Robert},
-  booktitle={Proc. OCEANS 2008 MTS/IEEE Quebec},
-  pages={1--7},
-  year={2008},
-  organization={IEEE}
-}
-
-% [WEB] IEEE JOE 37(3):431-445, 2012, doi 10.1109/JOE.2012.2190810
-@article{donovan2012position,
-  title={Position error correction for an autonomous underwater vehicle inertial navigation system ({INS}) using a particle filter},
-  author={Donovan, Geoffrey T.},
-  journal={IEEE Journal of Oceanic Engineering},
-  volume={37},
-  number={3},
-  pages={431--445},
-  year={2012},
-  publisher={IEEE}
 }
 
 % [WEB] Int. J. Adaptive Control and Signal Processing 31(4):608-651, 2017, doi 10.1002/acs.2692
@@ -166,7 +133,7 @@
 }
 
 % ---------------------------------------------------------- estimation theory / PF
-% [MEMORY] IEEE TSP 50(2):174-188, 2002
+% [VERIFIED] IEEE TSP 50(2):174-188, 2002
 @article{arulampalam2002tutorial,
   title={A tutorial on particle filters for online nonlinear/non-{Gaussian} {Bayesian} tracking},
   author={Arulampalam, M. Sanjeev and Maskell, Simon and Gordon, Neil and Clapp, Tim},
@@ -178,7 +145,7 @@
   publisher={IEEE}
 }
 
-% [MEMORY] IEEE TSP 46(5):1386-1396, 1998
+% [VERIFIED] IEEE TSP 46(5):1386-1396, 1998
 @article{tichavsky1998posterior,
   title={Posterior {Cram{\'e}r-Rao} bounds for discrete-time nonlinear filtering},
   author={Tichavsk{\'y}, Petr and Muravchik, Carlos H. and Nehorai, Arye},
@@ -190,20 +157,8 @@
   publisher={IEEE}
 }
 
-% [MEMORY] IEEE Trans. Inf. Theory 15(3):386-391, 1969
-@article{ziv1969some,
-  title={Some lower bounds on signal parameter estimation},
-  author={Ziv, Jacob and Zakai, Moshe},
-  journal={IEEE Transactions on Information Theory},
-  volume={15},
-  number={3},
-  pages={386--391},
-  year={1969},
-  publisher={IEEE}
-}
-
 % ---------------------------------------------------------- active localization / belief-space planning
-% [MEMORY] Robotics and Autonomous Systems 25(3-4):195-207, 1998
+% [VERIFIED] Robotics and Autonomous Systems 25(3-4):195-207, 1998
 @article{fox1998active,
   title={Active {Markov} localization for mobile robots},
   author={Fox, Dieter and Burgard, Wolfram and Thrun, Sebastian},
@@ -215,7 +170,7 @@
   publisher={Elsevier}
 }
 
-% [MEMORY] IJRR 28(11-12):1448-1465, 2009
+% [VERIFIED] IJRR 28(11-12):1448-1465, 2009
 @article{prentice2009belief,
   title={The belief roadmap: Efficient planning in belief space by factoring the covariance},
   author={Prentice, Samuel and Roy, Nicholas},
@@ -224,39 +179,6 @@
   number={11--12},
   pages={1448--1465},
   year={2009},
-  publisher={SAGE}
-}
-
-% [MEMORY] IJRR 30(7):895-913, 2011
-@article{vandenberg2011lqg,
-  title={{LQG-MP}: Optimized path planning for robots with motion uncertainty and imperfect state information},
-  author={van den Berg, Jur and Abbeel, Pieter and Goldberg, Ken},
-  journal={The International Journal of Robotics Research},
-  volume={30},
-  number={7},
-  pages={895--913},
-  year={2011},
-  publisher={SAGE}
-}
-
-% [WEB] ICRA 2011, Shanghai, pp. 723-730 (DBLP)
-@inproceedings{bry2011rapidly,
-  title={Rapidly-exploring random belief trees for motion planning under uncertainty},
-  author={Bry, Adam and Roy, Nicholas},
-  booktitle={Proc. IEEE International Conference on Robotics and Automation (ICRA)},
-  pages={723--730},
-  year={2011}
-}
-
-% [MEMORY] IJRR 34(7):849-882, 2015
-@article{indelman2015planning,
-  title={Planning in the continuous domain: A generalized belief space approach for autonomous navigation in unknown environments},
-  author={Indelman, Vadim and Carlone, Luca and Dellaert, Frank},
-  journal={The International Journal of Robotics Research},
-  volume={34},
-  number={7},
-  pages={849--882},
-  year={2015},
   publisher={SAGE}
 }
 
@@ -269,11 +191,12 @@
   year={2019}
 }
 
-% [WEB] IROS 2018, doi 10.1109/IROS.2018.8593739 (page range differs between sources; omitted)
+% [VERIFIED] IROS 2018, pp. 1-8, doi 10.1109/IROS.2018.8593739
 @inproceedings{falanga2018pampc,
   title={{PAMPC}: Perception-aware model predictive control for quadrotors},
   author={Falanga, Davide and Foehn, Philipp and Lu, Peng and Scaramuzza, Davide},
   booktitle={Proc. IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+  pages={1--8},
   year={2018}
 }
 
@@ -289,37 +212,14 @@
   publisher={IEEE}
 }
 
-% [WEB] Robotics and Autonomous Systems 58(5):574-584, 2010 (confirmed through a citing review; check the DOI)
-@article{ryan2010particle,
-  title={Particle filter based information-theoretic active sensing},
-  author={Ryan, Allison and Hedrick, J. Karl},
-  journal={Robotics and Autonomous Systems},
-  volume={58},
-  number={5},
-  pages={574--584},
-  year={2010},
-  publisher={Elsevier}
-}
-
 % ---------------------------------------------------------- terrain-aware planning for AUVs
-% [WEB] OCEANS 2013 MTS/IEEE Bergen (full text on U. Porto page; also cited by the lab's 2017 OCEANS paper)
+% [WEB] OCEANS 2013 MTS/IEEE Bergen (full text on U. Porto page)
 @inproceedings{hausler2013cooperative,
   title={Cooperative {AUV} motion planning using terrain information},
   author={H{\"a}usler, Andreas J. and Saccon, Alessandro and Pascoal, Ant{\'o}nio M. and Hauser, John and Aguiar, A. Pedro},
   booktitle={Proc. OCEANS 2013 MTS/IEEE Bergen},
   pages={1--10},
   year={2013},
-  organization={IEEE}
-}
-
-% [WEB] OCEANS 2016 MTS/IEEE Monterey (Stanford ARL; pages not found -> omitted)
-@inproceedings{krukowski2016waypoint,
-  title={Waypoint planning for autonomous underwater vehicles with terrain relative navigation},
-  author={Krukowski, Steven and Rock, Stephen},
-  booktitle={Proc. OCEANS 2016 MTS/IEEE Monterey},
-  pages={1--7},
-  year={2016},
-  doi={10.1109/OCEANS.2016.7761180},
   organization={IEEE}
 }
 
@@ -334,16 +234,7 @@
 }
 
 % ---------------------------------------------------------- MPPI
-% [WEB] ICRA 2016 (IEEE Xplore doc 7487277); pages from memory
-@inproceedings{williams2016aggressive,
-  title={Aggressive driving with model predictive path integral control},
-  author={Williams, Grady and Drews, Paul and Goldfain, Brian and Rehg, James M. and Theodorou, Evangelos A.},
-  booktitle={Proc. IEEE International Conference on Robotics and Automation (ICRA)},
-  pages={1433--1440},
-  year={2016}
-}
-
-% [MEMORY] J. Guidance, Control, and Dynamics 40(2):344-357, 2017 (AIAA, SCIE)
+% [VERIFIED] J. Guidance, Control, and Dynamics 40(2):344-357, 2017 (AIAA, SCIE)
 @article{williams2017model,
   title={Model predictive path integral control: From theory to parallel computation},
   author={Williams, Grady and Aldrich, Andrew and Theodorou, Evangelos A.},
@@ -355,7 +246,7 @@
   publisher={AIAA}
 }
 
-% [MEMORY] IEEE T-RO 34(6):1603-1622, 2018
+% [VERIFIED] IEEE T-RO 34(6):1603-1622, 2018
 @article{williams2018information,
   title={Information-theoretic model predictive control: Theory and applications to autonomous driving},
   author={Williams, Grady and Drews, Paul and Goldfain, Brian and Rehg, James M. and Theodorou, Evangelos A.},
@@ -386,6 +277,7 @@
   title={Stonefish: An advanced open-source simulation tool designed for marine robotics, with a {ROS} interface},
   author={Cie{\'s}lak, Patryk},
   booktitle={Proc. OCEANS 2019 - Marseille},
+  pages={1--6},
   year={2019},
   doi={10.1109/OCEANSE.2019.8867434},
   organization={IEEE}
@@ -475,43 +367,6 @@
 % =========================================================
 
 % ---------------------------------------------------------- TRN filtering
-% [VERIFIED] Crossref https://doi.org/10.1109/TSP.2006.881176
-@article{karlsson2006bayesian,
-  title={Bayesian surface and underwater navigation},
-  author={Karlsson, R. and Gustafsson, F.},
-  journal={IEEE Transactions on Signal Processing},
-  volume={54},
-  number={11},
-  pages={4204--4213},
-  year={2006},
-  doi={10.1109/TSP.2006.881176},
-  publisher={IEEE}
-}
-
-% [VERIFIED] Crossref https://doi.org/10.1109/TAES.2009.5310306
-@article{nordlund2009marginalized,
-  title={Marginalized particle filter for accurate and reliable terrain-aided navigation},
-  author={Nordlund, P.-J. and Gustafsson, F.},
-  journal={IEEE Transactions on Aerospace and Electronic Systems},
-  volume={45},
-  number={4},
-  pages={1385--1399},
-  year={2009},
-  doi={10.1109/TAES.2009.5310306},
-  publisher={IEEE}
-}
-
-% [VERIFIED] Crossref https://doi.org/10.1109/OCEANS.2010.5664076
-@inproceedings{anonsen2010analysis,
-  title={An analysis of real-time terrain aided navigation results from a {HUGIN} {AUV}},
-  author={Anonsen, Kjetil Bergh and Hagen, O. K.},
-  booktitle={Proc. OCEANS 2010 MTS/IEEE Seattle},
-  pages={1--9},
-  year={2010},
-  doi={10.1109/OCEANS.2010.5664076},
-  organization={IEEE}
-}
-
 % ---------------------------------------------------------- estimation bounds
 % [VERIFIED] Crossref https://doi.org/10.1109/18.556118
 @article{bell1997extended,
@@ -632,27 +487,7 @@
   publisher={IEEE}
 }
 
-% [VERIFIED] Crossref https://doi.org/10.1109/ICRA48891.2023.10161100
-@inproceedings{yin2023risk,
-  title={Risk-aware model predictive path integral control using conditional value-at-risk},
-  author={Yin, Ji and Zhang, Zhiyuan and Tsiotras, Panagiotis},
-  booktitle={Proc. IEEE International Conference on Robotics and Automation (ICRA)},
-  pages={7937--7943},
-  year={2023},
-  doi={10.1109/ICRA48891.2023.10161100}
-}
-
 % ---------------------------------------------------------- MPPI on marine vehicles
-% [VERIFIED] Crossref https://doi.org/10.1109/ICRA48891.2023.10161511
-@inproceedings{streichenberg2023multi,
-  title={Multi-agent path integral control for interaction-aware motion planning in urban canals},
-  author={Streichenberg, Lucas and Trevisan, Elia and Chung, Jen Jen and Siegwart, Roland and Alonso-Mora, Javier},
-  booktitle={Proc. IEEE International Conference on Robotics and Automation (ICRA)},
-  pages={1379--1385},
-  year={2023},
-  doi={10.1109/ICRA48891.2023.10161511}
-}
-
 % [VERIFIED] Crossref https://doi.org/10.23919/OCEANS52994.2023.10337206
 @inproceedings{nicolay2023enhancing,
   title={Enhancing {AUV} autonomy with model predictive path integral control},
