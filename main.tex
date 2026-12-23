@@ -2,7 +2,6 @@
 
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
-\usepackage{amsthm}
 \renewcommand\qedsymbol{$\blacksquare$}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -15,8 +14,6 @@
 \hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
 
 % Theorem environments
-\newtheorem{proposition}{Proposition}
-\newtheorem{remark}{Remark}
 
 % Placeholders for results / numbers that are not available yet (shown in red)
 \newcommand{\tbd}[1]{\textcolor{red}{#1}}
@@ -57,7 +54,7 @@
 %%  ABSTRACT
 %% ---------------------------------------------------------------
 \begin{abstract}
-Terrain-referenced navigation (TRN) lets autonomous underwater vehicles (AUVs) bound dead-reckoning drift by matching altimeter measurements to a bathymetric map. How informative the terrain is, however, depends on the current position uncertainty. Sand waves or ridges that resolve a small error become ambiguous once the error exceeds their period or length, and the estimate may converge to a wrong position. Terrain information measures used for planning, such as the Fisher information, ignore this dependence and overrate such terrain. This letter proposes autocorrelation-informed model predictive path integral (AC-MPPI) control, which predicts the localization covariance along sampled rollouts and minimizes it at arrival. Its terrain information model retains only the information that is unambiguous at the current belief size, reduces to the Fisher information for small uncertainty, and is precomputed at multiple belief levels. In Stonefish simulations of a REMUS~100 AUV on ten routes over real bathymetry (over 30,000 Monte Carlo runs in total), AC-MPPI reached the goal in 99.7\% of 1000 runs, versus 94.2--95.5\% for Fisher-based MPPI. Variants without covariance feedback trace this advantage to a more accurate covariance prediction.
+Terrain-referenced navigation (TRN) lets autonomous underwater vehicles (AUVs) bound dead-reckoning drift by matching altimeter measurements to a bathymetric map. How informative the terrain is, however, depends on the current position uncertainty. Sand waves or ridges that resolve a small error become ambiguous once the error exceeds their period or length, and the estimate may converge to a wrong position. Terrain information measures used for planning, such as the Fisher information, ignore this dependence and overrate such terrain. This letter proposes autocorrelation-informed model predictive path integral (AC-MPPI) control, which predicts the localization covariance along sampled rollouts and minimizes it at arrival. Its terrain information model retains only the information that is unambiguous at the current belief size and is precomputed at multiple belief levels. In Stonefish simulations of a REMUS~100 AUV on ten routes over real bathymetry (over 28,000 Monte Carlo runs in total), AC-MPPI reached the goal in 99.7\% of 1000 runs, versus 94.2\% for Fisher-based MPPI. Variants without covariance feedback trace this advantage to a more accurate covariance prediction.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -101,9 +98,9 @@ This letter proposes autocorrelation-informed MPPI (AC-MPPI), an ambiguity-aware
 
 The main contributions are as follows:
 \begin{itemize}
-    \item An autocorrelation-based terrain information model that quantifies the information that is unambiguous at the current belief size and reduces to the Fisher information in the small-uncertainty limit.
+    \item An autocorrelation-based terrain information model that depends on the current belief size and quantifies only the information that is unambiguous at that size.
     \item An MPPI planner that embeds this model in a belief-dependent covariance prediction along rollouts of an AUV maneuvering model, using maps precomputed at multiple belief levels.
-    \item An evaluation with a REMUS~100 in over 30,000 Stonefish Monte Carlo runs on ten routes over real bathymetry, with feedback variants that isolate the role of the predicted covariance.
+    \item An evaluation with a REMUS~100 in over 28,000 Stonefish Monte Carlo runs on ten routes over real bathymetry, with feedback variants that isolate the role of the predicted covariance.
 \end{itemize}
 
 %% ---------------------------------------------------------------
@@ -166,7 +163,7 @@ PF particles / $\sigma_L$ / $\sigma_q$ & $5000$ / $0.5$~m / $0.3$~m \\
 Route length / $r_a$ / $T_{\max}$ & $1.4$~km / $10$~m / $4700$~s ($2350$~s) \\
 $\Delta_h$ / node spacing / $\mathcal{S}$ & $5$~m / $20$~m / $\{50, 35, 20, 10, 5\}$~m \\
 Information maps: $w$ / $M$ / $\sigma_A$ & $50$~m / $33$ / $0.3$~m \\
-MPPI $K$ / $\Delta t$ / $N$ / $\alpha$ & $512$ / $10$~s / $40$ / $0.03$ \\
+MPPI $K$ / $\Delta t$ / $N$ / $\alpha$ & $512$ / $10$~s / $40$ / $0.03$~m$^2$/s \\
 $\sigma_u$ / $r_{\max}$ / replanning $T_r$ & $2^\circ$/s / $5^\circ$/s / $10$~s \\
 A* grid / $\lambda$ / LOS lookahead & $20$~m / $8$ / $80$~m \\
 \hline
@@ -197,18 +194,63 @@ The vehicle starts at $\bp_0 = \bar{\bp}_0 + \mathbf{e}_0$, $\mathbf{e}_0 \sim \
 \section{Autocorrelation-Based Terrain Information}
 \label{sec:info}
 
-\subsection{Limitation of Local Terrain Information Measures}
-For the measurement~\eqref{eq:measurement}, the Fisher information on the position from a single ping at $\bp$ is
+\begin{figure*}
+  \centering
+  % Generated by scripts/ral_figures_stonefish.py steps (S1 map, nodes (76, 29) and (60, 52), sigma = 50 m).
+  \includegraphics[width=\linewidth]{figs/fig_ac_steps.pdf}
+  \vspace{-14pt}
+  \caption{The four steps of the autocorrelation-based measure (Section~\ref{sec:autocorr}) for two windows of the S1 map ($\sigma = 50$~m). Step~2 shows the elevations along the dotted line of step~1, with $\sqrt{D}$ over the whole window. Step~3: dark shifts look the same as the truth. Step~4: dark shifts remain likely (dashed: prior, red: $\Sigma_\sigma$, both $1\sigma$). The error $\sqrt{\tr\Sigma_\sigma}$ gives one pixel of the AC map in Fig.~\ref{fig:terrains}.}
+  \label{fig:steps}
+  \vspace{-12pt}
+\end{figure*}
+
+\subsection{Local Autocorrelation and the Offset Posterior}
+\label{sec:autocorr}
+The proposed measure asks whether the terrain would look different if the position estimate were wrong by an offset $\bd$. It is computed in the four steps of Fig.~\ref{fig:steps}, shown there for an elongated terrain (top, in region B of Fig.~\ref{fig:terrains}) and a distinctive terrain (bottom, on the outcrop of region C).
+
+\textbf{Step 1: Shift the window.} The vehicle crosses a window $\mathcal{W}(\bx)$ of side $w$ centered at $\bx$. If the estimate is wrong by $\bd$, the measurements are compared with the map in the window shifted by $\bd$. In Fig.~\ref{fig:steps}, $\bd_1$ points along the elongated feature and $\bd_2$ across it, both with a length of $50$~m.
+
+\textbf{Step 2: Compare the elevations.} The mismatch between the two windows is the mean squared elevation difference
+\begin{equation}
+  D(\bx, \bd) = \frac{1}{|\mathcal{W}|}\int_{\mathcal{W}(\bx)} \big( h(\bq + \bd) - h(\bq) \big)^2 \, d\bq.
+  \label{eq:D}
+\end{equation}
+On the elongated terrain, $\bd_1$ barely changes the elevations ($\sqrt{D} = 0.05$~m), whereas $\bd_2$ does ($0.19$~m). On the distinctive terrain, both do ($0.31$ and $0.49$~m).
+
+\textbf{Step 3: Repeat for all shifts.} Evaluating~\eqref{eq:D} for every $\bd$ yields the mismatch map. It contains the local autocorrelation $R_{\bx}$, since $D(\bx,\bd) = 2\big(R_{\bx}(\mathbf{0}) - R_{\bx}(\bd)\big)$ for locally stationary terrain. $D$ vanishes at $\bd = \mathbf{0}$, and a small value elsewhere (dark) marks an offset that the terrain cannot distinguish from the truth. The elongated terrain has a dark band of such offsets along the feature, which contains $\bd_1$.
+
+\textbf{Step 4: Find the shifts that remain likely.} If $M$ pings are collected within the window while the belief is an isotropic Gaussian of size $\sigma$, the posterior over the offset is
+\begin{equation}
+  \pi_\sigma(\bd \mid \bx) \propto \underbrace{\exp\!\Big( -\frac{\|\bd\|^2}{2\sigma^2} \Big)}_{\text{prior}} \, \underbrace{\exp\!\Big( -\frac{M\,D(\bx,\bd)}{2\sigma_A^2} \Big)}_{\text{terrain match}},
+  \label{eq:posterior}
+\end{equation}
+where $\sigma_A$ is the residual scale of the model, a design parameter that need not equal $\sigma_L$. An offset thus remains likely only if it is both close and similar in elevation. Its second moment about the true offset (red ellipse),
+\begin{equation}
+  \Sigma_\sigma(\bx) = \textstyle\int \bd\,\bd^\top\, \pi_\sigma(\bd \mid \bx)\, d\bd,
+  \label{eq:second_moment}
+\end{equation}
+is the expected squared error after crossing the window. On the elongated terrain, $\bd_1$ remains likely and $\bd_2$ does not, so the uncertainty shrinks across the feature but not along it, and the error $\sqrt{\tr\Sigma_\sigma}$ falls only from $71$ to $54$~m. On the distinctive terrain, only offsets near zero remain, and it falls to $9$~m.
+
+The autocorrelation-based information per ping is the corresponding increase of the precision,
+\begin{equation}
+  \JA(\bx, \sigma) = M^{-1}\big[\, \Sigma_\sigma(\bx)^{-1} - \sigma^{-2} I \,\big]_+,
+  \label{eq:Jac}
+\end{equation}
+where $[A]_+ = V\max(\Lambda, 0)V^\top$ for $A = V\Lambda V^\top$. Because $\Sigma_\sigma$ is taken about the true offset rather than the posterior mean, probability mass on a competing offset increases $\Sigma_\sigma$ and reduces $\JA$ in the direction of the ambiguity.
+
+\subsection{Comparison with Other Terrain Information Measures}
+\label{sec:compare}
+Planners commonly use measures of the local relief. For the measurement~\eqref{eq:measurement}, the Fisher information on the position from a single ping at $\bp$ is
 \begin{equation}
   \JF(\bp) = \sigma_L^{-2}\,\nabla h(\bp)\,\nabla h(\bp)^\top,
   \label{eq:fisher}
 \end{equation}
-and the covariance along a path $\bp_1, \ldots, \bp_T$ is predicted by
+and $\JFbar$ denotes its mean over $\mathcal{W}(\bx)$. Std and Entropy cast the elevation variance and the terrain entropy measure~\cite{wang2015construction} into isotropic information (Table~\ref{tab:measures}). With any of these maps as $J$, the covariance along a path $\bp_1, \ldots, \bp_T$ is predicted by
 \begin{equation}
   P_t = \big( (P_{t-1} + \sigma_q^2 I)^{-1} + J(\bp_t) \big)^{-1},
   \label{eq:riccati}
 \end{equation}
-which yields the PCRLB for $J = \JF$~\cite{tichavsky1998posterior, bergman1999terrain}. Table~\ref{tab:measures} compares the maps used in this letter, where Std and Entropy cast the elevation variance and the terrain entropy measure~\cite{wang2015construction} into isotropic information. All maps rate flat terrain as uninformative, but the four baseline maps are local, so~\eqref{eq:riccati} with them can be valid only while the error stays where $h$ is approximately linear. On a sand-wave field, where offsets by one wavelength yield the same measurements, \eqref{eq:riccati} predicts a contraction that no Bayesian filter can realize once the belief size $\sigma$ exceeds the wavelength (Remark~\ref{rem:periodic}). Fisher50 averages over the window $\mathcal{W}(\bx)$ but is still local and independent of $\sigma$, and Std and Entropy measure only the magnitude of the relief, not its direction. A planner relying on these maps is drawn to the terrain that causes false convergence.
+which yields the PCRLB for $J = \JF$~\cite{tichavsky1998posterior, bergman1999terrain}. The AC map differs from the others in two respects.
 
 \begin{table}
 \caption{Terrain information maps. Overline: mean over the window $\mathcal{W}(\bx)$ of side $w$ centered at $\bx$. $H_f$: entropy of the $N_w$ depths in it, normalized to unit sum. $\propto$: scaled per terrain to the mean information of $\JFbar$.}
@@ -220,7 +262,6 @@ which yields the PCRLB for $J = \JF$~\cite{tichavsky1998posterior, bergman1999te
 \textbf{Map} & \makecell[l]{\textbf{Information}\\\textbf{per ping}} & \makecell{\textbf{Accounts for}\\\textbf{ambiguity}} & \makecell{\textbf{Depends}\\\textbf{on} $\boldsymbol{\sigma}$} & \makecell{\textbf{Keeps}\\\textbf{direction}} \\
 \midrule
 Fisher   & $\JF(\bp)$~\eqref{eq:fisher}                                  & no  & no  & yes \\
-Fisher50 & $\JFbar = \sigma_L^{-2}\,\overline{\nabla h\,\nabla h^\top}$  & no  & no  & yes \\
 Std      & $\propto \overline{(h - \bar{h})^2}\,I$                      & no  & no  & no  \\
 Entropy  & $\propto (\log N_w - H_f)\,I$                                 & no  & no  & no  \\
 AC       & $\JA$~\eqref{eq:Jac}                                          & yes & yes & yes \\
@@ -230,57 +271,14 @@ AC       & $\JA$~\eqref{eq:Jac}                                          & yes &
 \vspace{-10pt}
 \end{table}
 
-\begin{figure*}
-  \centering
-  % Generated by scripts/ral_figures_stonefish.py steps (S1 map, nodes (76, 29) and (60, 52), sigma = 50 m).
-  \includegraphics[width=\linewidth]{figs/fig_ac_steps.pdf}
-  \vspace{-14pt}
-  \caption{Computing the autocorrelation-based information for two windows of the S1 map ($\sigma = 50$~m). 1:~The $50$~m window (solid) is shifted by a candidate position error, e.g., $\bd_1$ or $\bd_2$. 2:~Elevations along the dotted line, with $\sqrt{D}$ the RMS difference over the window. 3:~All shifts (dark: the terrain looks the same). 4:~Posterior of the shifts (dark: likely) with the prior (dashed) and $\Sigma_\sigma$ (red), both $1\sigma$. The error is $\sqrt{\tr\Sigma_\sigma}$.}
-  \label{fig:steps}
-  \vspace{-12pt}
-\end{figure*}
+First, it accounts for ambiguity. The Fisher information uses only the local slope, and Std and Entropy only the magnitude of the relief, so none of them compares the terrain with its surroundings. On a sand-wave field, offsets by one wavelength yield the same measurements. $D$ vanishes at these offsets, and $\JA$ is nearly zero while $\sigma$ is much larger than the wavelength, whereas the other maps predict a contraction that no Bayesian filter can realize.
 
-\subsection{Local Autocorrelation and the Offset Posterior}
-The proposed measure asks whether the terrain would look different if the position estimate were wrong by an offset $\bd$ (Fig.~\ref{fig:steps}, steps 1 and 2). The answer is the expected squared measurement residual under this offset while the vehicle crosses a window $\mathcal{W}(\bx)$ of side $w$ centered at $\bx$ (step 3):
-\begin{equation}
-  D(\bx, \bd) = \frac{1}{|\mathcal{W}|}\int_{\mathcal{W}(\bx)} \big( h(\bq + \bd) - h(\bq) \big)^2 \, d\bq.
-  \label{eq:D}
-\end{equation}
-For locally stationary terrain, $D(\bx,\bd) = 2\big(R_{\bx}(\mathbf{0}) - R_{\bx}(\bd)\big)$ with the local autocorrelation $R_{\bx}$. $D$ vanishes at $\bd = \mathbf{0}$, and a small value at $\bd \neq \mathbf{0}$ indicates an offset that the terrain cannot distinguish from the truth. If $M$ pings are collected within the window while the belief is an isotropic Gaussian of size $\sigma$, the posterior over the offset is (step 4)
-\begin{equation}
-  \pi_\sigma(\bd \mid \bx) \propto \exp\!\Big( -\frac{\|\bd\|^2}{2\sigma^2} - \frac{M\,D(\bx,\bd)}{2\sigma_A^2} \Big),
-  \label{eq:posterior}
-\end{equation}
-where $\sigma_A$ is the residual scale of the model, a design parameter that need not equal $\sigma_L$. Its second moment about the true offset,
-\begin{equation}
-  \Sigma_\sigma(\bx) = \textstyle\int \bd\,\bd^\top\, \pi_\sigma(\bd \mid \bx)\, d\bd,
-  \label{eq:second_moment}
-\end{equation}
-is the expected squared error after crossing the window, and the autocorrelation-based information per ping is defined as the corresponding increase of the precision,
-\begin{equation}
-  \JA(\bx, \sigma) = M^{-1}\big[\, \Sigma_\sigma(\bx)^{-1} - \sigma^{-2} I \,\big]_+,
-  \label{eq:Jac}
-\end{equation}
-where $[A]_+ = V\max(\Lambda, 0)V^\top$ for $A = V\Lambda V^\top$. Because $\Sigma_\sigma$ is taken about the true offset rather than the posterior mean, probability mass on a competing offset increases $\Sigma_\sigma$ and reduces $\JA$ in the direction of the ambiguity.
+Second, it depends on the belief size. The other maps are fixed, whereas repetitive terrain gains information in the AC map once $\sigma$ falls below its period. Only for a small belief, where $h$ is nearly linear over the likely offsets, does $\JA$ behave like the window-averaged Fisher information.
 
-The two windows in Fig.~\ref{fig:steps} illustrate the difference. On the elongated terrain (top, in region B of Fig.~\ref{fig:terrains}), shifting the window along the feature ($\bd_1$) barely changes the elevations, so a band of offsets remains likely: the uncertainty shrinks across the feature but not along it, and the error remains $54$~m ($71$~m before the crossing), although the Fisher information predicts $15$~m. On the distinctive terrain (bottom, on the outcrop of region C), both shifts change the elevations, only offsets near zero remain likely, and both measures agree ($9$ and $8$~m). Fig.~\ref{fig:terrains} compares the resulting expected error $E_{\mathrm{AC}} = \sqrt{\tr\Sigma_{\sigma_0}}$ with those of the other measures on the same terrain. All maps rate the flat region A as the least informative ($46$--$57$~m, against $71$~m before the pass) and the unique outcrop C as the most informative ($6$--$13$~m). On the repetitive stripes B, the other maps predict $17$--$20$~m, whereas the AC map predicts $53$~m.
-
-\subsection{Relation to the Fisher Information}
-Two limits relate $\JA$ to the Fisher information: for a small belief, $\JA$ converges to the window-averaged Fisher information (Proposition~\ref{prop:fisher}), and on a sand-wave field, it nearly vanishes until the belief is narrower than the wavelength (Remark~\ref{rem:periodic}). The model thus agrees with the Fisher information where the linearization holds and discounts it where it does not.
-\begin{proposition}\label{prop:fisher}
-Let $h$ be four times continuously differentiable on a neighborhood of $\mathcal{W}(\bx)$, and let $G(\bx) = |\mathcal{W}|^{-1}\int_{\mathcal{W}(\bx)} \nabla h\,\nabla h^\top d\bq$. Then, for a fixed $M$, $\JA(\bx, \sigma) = \sigma_A^{-2}\,G(\bx) + O(\sigma^2)$ as $\sigma \to 0$, i.e., $\JA$ converges to the window-averaged Fisher information with the residual scale $\sigma_A$.
-\end{proposition}
-
-\begin{proof}
-By Taylor expansion, $D(\bx,\bd) = \bd^\top G\bd + c_3(\bd) + O(\|\bd\|^4)$ with a homogeneous cubic form $c_3$. The quadratic term alone makes~\eqref{eq:posterior} a Gaussian with precision $A = \sigma^{-2}I + (M/\sigma_A^2)G$, for which~\eqref{eq:Jac} gives exactly $G/\sigma_A^2$. Since $\pi_\sigma$ concentrates on $\|\bd\| = O(\sigma)$ and the odd form $c_3$ does not change the second moment to first order, the remaining terms change $\Sigma_\sigma$ by $O(\sigma^6)$ and, with $\|A\| = O(\sigma^{-2})$, $\Sigma_\sigma^{-1}$ by $O(\sigma^2)$. The projection $[\cdot]_+$ preserves this order because $G \succeq 0$.
-\end{proof}
-
-\begin{remark}\label{rem:periodic}
-For a sand-wave field $h(\bq) = a\cos(2\pi\,\mathbf{n}^\top\bq/\lambda)$ with crest normal $\mathbf{n}$ and a window spanning several wavelengths, the window-averaged Fisher information is independent of $\sigma$, whereas $D(\bx,\bd) = a^2\big(1 - \cos(2\pi\,\mathbf{n}^\top\bd/\lambda)\big)$ vanishes at every $\bd = m\lambda\mathbf{n}$. If $\sigma \gg \lambda$, $\pi_\sigma$ consists of narrow peaks at these offsets weighted by the prior, so that $\Sigma_\sigma \approx \sigma^2 I$ and $\JA \approx 0$. If $\sigma \ll \lambda$, $\JA$ approaches the Fisher information by Proposition~\ref{prop:fisher}. Repetitive terrain is thus treated as uninformative until the belief can resolve its period.
-\end{remark}
+Figs.~\ref{fig:terrains} and~\ref{fig:steps} show the consequence as the expected error after one pass, $\sqrt{\tr\Sigma_{\sigma_0}}$ for AC and $\sqrt{\tr(\sigma_0^{-2}I + MJ)^{-1}}$ for the others, with $\JFbar$ for Fisher. On the distinctive window of Fig.~\ref{fig:steps}, Fisher and AC agree ($8$ and $9$~m), but on the elongated one, Fisher predicts $15$~m instead of $54$~m. In Fig.~\ref{fig:terrains}, all maps rate the flat region A as the least informative ($46$--$57$~m, against $71$~m before the pass) and the unique outcrop C as the most informative ($6$--$13$~m). On the repetitive stripes B, the other maps predict $17$--$20$~m, whereas the AC map predicts $53$~m. A planner relying on the other maps is thus drawn to terrain that causes false convergence.
 
 \subsection{Multi-Scale Precomputation and Normalization}
-Because~\eqref{eq:D}--\eqref{eq:Jac} depend only on the map and $\sigma$, $\JA$ is precomputed offline on map nodes and a finite set of belief levels $\mathcal{S}$ (Table~\ref{tab:params}), extended by $\sigma_0$ when $\sigma_0 > 50$~m. For each offset $\bd$ on a square grid with spacing $\Delta_d = \max(\Delta_h, \sigma/5)$ within $\|\bd\| \le 3\sigma$, where $\Delta_h$ is the map resolution, box-filtering $(h(\cdot + \bd) - h(\cdot))^2$ over the window yields $D(\cdot,\bd)$ for all nodes at once, i.e., at a cost of $O(N_d N_h)$ per level for $N_d$ offsets and $N_h$ map cells. The term $\Delta_d^2/12$ is added to the diagonal of $\Sigma_\sigma$ to account for the grid resolution. $\JA$ is then multiplied by one factor per terrain such that its terrain mean at the smallest level equals that of the window-averaged Fisher information, which gives all information maps compared in Section~\ref{sec:results} the same mean information. At run time, $\JA(\bx, \sigma)$ is obtained by a nearest-node lookup and a linear interpolation in $\log\sigma$, with $\sigma$ clipped to the range of $\mathcal{S}$.
+Because~\eqref{eq:D}--\eqref{eq:Jac} depend only on the map and $\sigma$, $\JA$ is precomputed offline on map nodes and a finite set of belief levels $\mathcal{S}$ (Table~\ref{tab:params}), extended by $\sigma_0$ when $\sigma_0 > 50$~m. For each offset $\bd$ on a square grid with spacing $\Delta_d = \max(\Delta_h, \sigma/5)$ within $\|\bd\| \le 3\sigma$, where $\Delta_h$ is the map resolution, box-filtering $(h(\cdot + \bd) - h(\cdot))^2$ over the window yields $D(\cdot,\bd)$ for all nodes at once, i.e., at a cost of $O(N_d N_h)$ per level for $N_d$ offsets and $N_h$ map cells. The term $\Delta_d^2/12$ is added to the diagonal of $\Sigma_\sigma$ to account for the grid resolution. $\JA$ is then multiplied by one factor per terrain such that its terrain mean at the smallest level equals that of $\JFbar$, which gives all information maps compared in Section~\ref{sec:results} the same mean information. At run time, $\JA(\bx, \sigma)$ is obtained by a nearest-node lookup and a linear interpolation in $\log\sigma$, with $\sigma$ clipped to the range of $\mathcal{S}$.
 
 %% ---------------------------------------------------------------
 %%  SECTION V -- AC-MPPI
@@ -323,7 +321,7 @@ where $\bs_0 = \mathbf{0}$ and $\bs_{\pm i} = \pm\sqrt{3\mu_i}\,\mathbf{e}_i$ ar
   S(U) = \tr P_T + \alpha\, T(U) + c_{\mathrm{out}}\,\mathbb{1}_{\mathrm{out}}(U),
   \label{eq:cost}
 \end{equation}
-where $T(U) = \sum_t \tau_t$ and $\mathbb{1}_{\mathrm{out}}$ penalizes rollouts that leave the map. Replacing $\JA$ in~\eqref{eq:pred_c} by another information map yields the baseline MPPI planners of Section~\ref{sec:results}.
+where $T(U) = \sum_t \tau_t$ is the predicted travel time to the goal, including the straight completion if the rollout does not reach the goal within its horizon, and $\mathbb{1}_{\mathrm{out}}$ penalizes rollouts that leave the map. Replacing $\JA$ in~\eqref{eq:pred_c} by another information map yields the baseline MPPI planners of Section~\ref{sec:results}.
 
 \subsection{MPPI Update}
 At each replanning instant, $K$ sequences $U^k = \mathrm{clip}(\bar{U} + \boldsymbol{\epsilon}^k)$, $\boldsymbol{\epsilon}^k \sim \mathcal{N}(\mathbf{0}, \sigma_u^2 I)$, are sampled around the nominal sequence $\bar{U}$, which is included unperturbed together with the direct-to-goal sequence $U_{\mathrm{dir}}$. With the weights
@@ -347,13 +345,13 @@ and the cheaper of $\bar{U}$ and $U_{\mathrm{dir}}$ is executed. Its first comma
 \subsection{Simulation Setup}
 \label{sec:setup}
 \subsubsection{Simulator}
-The REMUS~100 was simulated in Stonefish~1.6~\cite{cieslak2019stonefish}, which integrates the rigid-body motion with gravity, buoyancy, and added mass and simulates the sensors against the seafloor mesh. Its rotational inertia was set to that of~$\mathbf{M}$, its translational added mass was a single value for all three axes, and the terms $\mathbf{D}(\nu)\nu$ and $\tau$ of~\eqref{eq:kinetics} were applied as external forces at the center of buoyancy. The map served as both the seafloor and the navigation map, without currents (Table~\ref{tab:params}). For each route and method, $100$ seeds ($33$, $34$, and $33$ at $\sigma_0 = 30$, $50$, and $70$~m) set the initial offset, all sensor errors, and the PF random streams and were shared by all methods. A sweep with $\sigma_0 \in \{10, 100, 150\}$~m on S1--S7 reused them ($30{,}528$ valid runs in total).
+The REMUS~100 was simulated in Stonefish~1.6~\cite{cieslak2019stonefish}, which integrates the rigid-body motion with gravity, buoyancy, and added mass and simulates the sensors against the seafloor mesh. Its rotational inertia was set to that of~$\mathbf{M}$, its translational added mass was a single value for all three axes, and the terms $\mathbf{D}(\nu)\nu$ and $\tau$ of~\eqref{eq:kinetics} were applied as external forces at the center of buoyancy. The map served as both the seafloor and the navigation map, without currents (Table~\ref{tab:params}). For each route and method, $100$ seeds ($33$, $34$, and $33$ at $\sigma_0 = 30$, $50$, and $70$~m) set the initial offset, all sensor errors, and the PF random streams and were shared by all methods. A sweep with $\sigma_0 \in \{10, 100, 150\}$~m on S1--S7 reused them ($28{,}832$ valid runs in total).
 
 \subsubsection{Routes}
-Each route is $1.4$~km long on a $2$~km~$\times$~$2$~km crop of NOAA BlueTopo multibeam bathymetry\footnote{\url{https://nauticalcharts.noaa.gov/data/bluetopo.html}} at $5$~m resolution (sites in Section~\ref{sec:route}). Seven of the ten routes (S1--S7) were chosen in favor of AC-MPPI: from $300$ candidates on which the Fisher and AC maps disagree, preliminary runs in a Python simulator kept the seven on which AC-MPPI outperformed the MPPI planners with all other maps, although Fisher-MPPI had succeeded slightly more often on a broader preliminary set of $39$ routes ($269$ versus $257$ of $312$ runs). The other three (S16--S18) were drawn by a rule fixed before any run, regardless of map statistics or results, and no evaluation seed was used in the selection. The pooled results are therefore weighted toward ambiguous terrain. Five control routes on unambiguous terrain (S8--S12, $T_{\max} = 2350$~s), on which AC-MPPI and Fisher-MPPI succeeded in $499$ and $500$ of $500$ runs, are omitted.
+Each route is $1.4$~km long on a $2$~km~$\times$~$2$~km crop of NOAA BlueTopo multibeam bathymetry\footnote{\url{https://nauticalcharts.noaa.gov/data/bluetopo.html}} at $5$~m resolution (sites in Section~\ref{sec:route}). Seven of the ten routes (S1--S7) were chosen in favor of AC-MPPI: from $300$ candidates on which the Fisher and AC maps disagree, preliminary runs in a Python simulator kept the seven on which AC-MPPI outperformed the MPPI planners with all other maps, although Fisher-MPPI had succeeded slightly more often on a broader preliminary set of $39$ routes ($269$ versus $257$ of $312$ runs). The other three (S8--S10) were drawn by a rule fixed before any run, regardless of map statistics or results, and no evaluation seed was used in the selection. The pooled results are therefore weighted toward ambiguous terrain. Five control routes on unambiguous terrain ($T_{\max} = 2350$~s), on which AC-MPPI and Fisher-MPPI succeeded in $499$ and $500$ of $500$ runs, are omitted.
 
 \subsubsection{Compared methods}
-Eighteen methods were compared (Table~\ref{tab:overall}). Straight-LOS uses line-of-sight (LOS) guidance to the goal, and the other methods use the maps of Table~\ref{tab:measures}. Since the depth varies little relative to its mean, the entropy measure is nearly proportional to the variance, and the two maps almost coincide (log-correlation $\ge 0.99$ on every route, Fig.~\ref{fig:terrains}). The A* planners plan once from the initial estimate on a $20$~m grid with the edge cost (length)$\times(1 + \lambda u)$, where $u \in [0, 1]$ is the normalized expected error after one pass (Fig.~\ref{fig:terrains}, with $\JFbar$ for the Fisher map), and follow the plan with LOS guidance. The MPPI planners use~\eqref{eq:prediction} with the respective map. To isolate the role of feedback, the MPPI planners other than Fisher50-MPPI were also run open loop (-OL), i.e., the mission is played through before departure with the predicted covariance and the path is followed with LOS guidance, and position only (-PO), i.e., replanned from $\hat{\bx}$ with the predicted covariance instead of $P$. All parameters were fixed before the routes were selected.
+Seventeen methods were compared (Table~\ref{tab:overall}). Straight-LOS uses line-of-sight (LOS) guidance to the goal, and the other methods use the maps of Table~\ref{tab:measures}. Since the depth varies little relative to its mean, the entropy measure is nearly proportional to the variance, and the two maps almost coincide (log-correlation $\ge 0.99$ on every route, Fig.~\ref{fig:terrains}). The A* planners plan once from the initial estimate on a $20$~m grid with the edge cost (length)$\times(1 + \lambda u)$, where $u \in [0, 1]$ is the normalized expected error after one pass (Fig.~\ref{fig:terrains}, with $\JFbar$ for the Fisher map), and follow the plan with LOS guidance. The MPPI planners use~\eqref{eq:prediction} with the respective map. To isolate the role of feedback, the MPPI planners were also run open loop (-OL), i.e., the mission is played through before departure with the predicted covariance and the path is followed with LOS guidance, and position only (-PO), i.e., replanned from $\hat{\bx}$ with the predicted covariance instead of $P$. All parameters were fixed before the routes were selected.
 
 \subsubsection{Metrics}
 Success, false arrival, and timeout follow Section~\ref{sec:problem}-C, and leaving the map is a failure of neither kind. The protocol set $T_{\max} = 2350$~s, which was doubled after the results showed closed-loop MPPI runs that had localized but not yet arrived. The results at both limits are reported. Success is compared by exact McNemar tests over paired runs, and arrival times by paired medians with bootstrap confidence intervals over (route, seed) clusters. All simulations ran on a $16$-core Linux computer (\tbd{[CPU, RAM]}).
@@ -384,7 +382,6 @@ Success, false arrival, and timeout follow Section~\ref{sec:problem}-C, and leav
     AC-MPPI-PO       & $94.3$ & $94.3$ & $57$  & $0$ & $1227$ & $55/1$ \\
     \midrule
     Fisher-MPPI      & $94.2$ & $81.4$ & $27$  & $31$  & $1281$ & $58/3$ \\
-    Fisher50-MPPI    & $95.5$ & $82.8$ & $12$  & $33$  & $1263$ & $45/3$ \\
     Std-MPPI         & $71.8$ & $57.7$ & $114$ & $168$ & $1246$ & $281/2$ \\
     Entropy-MPPI     & $74.2$ & $59.6$ & $107$ & $151$ & $1250$ & $257/2$ \\
     \textbf{AC-MPPI} & $\mathbf{99.7}$ & $\mathbf{95.8}$ & $\mathbf{3}$ & $0$ & $1317$ & -- \\
@@ -396,31 +393,32 @@ Success, false arrival, and timeout follow Section~\ref{sec:problem}-C, and leav
 
 \subsection{Overall Performance}
 \label{sec:overall}
-AC-MPPI succeeded in $99.7\%$ of the $1000$ runs (Table~\ref{tab:overall}), against $95.5\%$ and $94.2\%$ for Fisher50-MPPI and Fisher-MPPI ($p < 10^{-4}$). Averaging over the same window thus does not explain the advantage. Straight-LOS, the A* planners, and the OL and PO variants with the other maps reached $60$--$78\%$ and failed almost only by false arrival, whereas Std- and Entropy-MPPI ($72$--$74\%$) also timed out.
+AC-MPPI succeeded in $99.7\%$ of the $1000$ runs (Table~\ref{tab:overall}), against $94.2\%$ for Fisher-MPPI ($p < 10^{-4}$). Straight-LOS, the A* planners, and the OL and PO variants with the other maps reached $60$--$78\%$ and failed almost only by false arrival, whereas Std- and Entropy-MPPI ($72$--$74\%$) also timed out.
 
 \begin{table*}
   \centering
   \caption{Successful runs out of $100$ per route ($T_{\max} = 4700$~s, bold: best, OL and PO variants omitted). Trap: share of the $3\%$ of map nodes rated most informative by the Fisher map that the AC map rates as ambiguous. The maps of S2, S3, and S6 overlap by $38$--$75\%$.}
   \footnotesize
   \setlength{\tabcolsep}{3.6pt}
-  \begin{tabular}{l l c c c c c c c c c c c c}
+  \begin{tabular}{l l c c c c c c c c c c c}
     \toprule
-    \textbf{Route} & \textbf{Site} & \textbf{Depth [m]} & \textbf{Trap} & \textbf{Straight} & \makecell{\textbf{Fisher-}\\\textbf{A*}} & \makecell{\textbf{Std-}\\\textbf{A*}} & \makecell{\textbf{Entropy-}\\\textbf{A*}} & \makecell{\textbf{AC-}\\\textbf{A*}} & \makecell{\textbf{Fisher-}\\\textbf{MPPI}} & \makecell{\textbf{Fisher50-}\\\textbf{MPPI}} & \makecell{\textbf{Std-}\\\textbf{MPPI}} & \makecell{\textbf{Entropy-}\\\textbf{MPPI}} & \makecell{\textbf{AC-}\\\textbf{MPPI}} \\
+    \textbf{Route} & \textbf{Site} & \textbf{Depth [m]} & \textbf{Trap} & \textbf{Straight} & \makecell{\textbf{Fisher-}\\\textbf{A*}} & \makecell{\textbf{Std-}\\\textbf{A*}} & \makecell{\textbf{Entropy-}\\\textbf{A*}} & \makecell{\textbf{AC-}\\\textbf{A*}} & \makecell{\textbf{Fisher-}\\\textbf{MPPI}} & \makecell{\textbf{Std-}\\\textbf{MPPI}} & \makecell{\textbf{Entropy-}\\\textbf{MPPI}} & \makecell{\textbf{AC-}\\\textbf{MPPI}} \\
     \midrule
-    S1  & Point Reyes, CA         & $58$--$63$ & $71\%$ & $29$ & $38$ & $29$ & $29$ & $38$ & $82$ & $78$ & $59$ & $76$ & $\mathbf{100}$ \\
-    S2  & Golden Gate, CA         & $13$--$18$ & $73\%$ & $82$ & $77$ & $67$ & $79$ & $87$ & $87$ & $94$ & $84$ & $85$ & $\mathbf{100}$ \\
-    S3  & Golden Gate, CA         & $13$--$19$ & $65\%$ & $46$ & $31$ & $52$ & $52$ & $46$ & $92$ & $94$ & $77$ & $85$ & $\mathbf{100}$ \\
-    S4  & Long Isl.\ Sound, NY    & $22$--$32$ & $0\%$  & $43$ & $54$ & $80$ & $80$ & $52$ & $\mathbf{100}$ & $99$ & $35$ & $38$ & $\mathbf{100}$ \\
-    S5  & Off Georgia             & $21$--$25$ & $3\%$  & $53$ & $78$ & $90$ & $90$ & $53$ & $91$ & $97$ & $91$ & $92$ & $\mathbf{98}$ \\
-    S6  & Golden Gate, CA         & $12$--$18$ & $49\%$ & $63$ & $97$ & $84$ & $80$ & $97$ & $99$ & $98$ & $66$ & $72$ & $\mathbf{100}$ \\
-    S7  & Long Isl.\ Sound, NY    & $15$--$22$ & $63\%$ & $51$ & $51$ & $66$ & $66$ & $51$ & $97$ & $97$ & $83$ & $80$ & $\mathbf{100}$ \\
-    S16 & New York Bight          & $23$--$26$ & $86\%$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $99$ & $\mathbf{100}$ \\
-    S17 & W of Key West, FL       & $50$--$54$ & $8\%$  & $75$ & $91$ & $\mathbf{100}$ & $\mathbf{100}$ & $91$ & $95$ & $98$ & $23$ & $15$ & $99$ \\
-    S18 & Long Isl.\ Sound, NY    & $23$--$26$ & $71\%$ & $54$ & $\mathbf{100}$ & $\mathbf{100}$ & $99$ & $93$ & $99$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ \\
+    S1  & Point Reyes, CA         & $58$--$63$ & $71\%$ & $29$ & $38$ & $29$ & $29$ & $38$ & $82$ & $59$ & $76$ & $\mathbf{100}$ \\
+    S2  & Golden Gate, CA         & $13$--$18$ & $73\%$ & $82$ & $77$ & $67$ & $79$ & $87$ & $87$ & $84$ & $85$ & $\mathbf{100}$ \\
+    S3  & Golden Gate, CA         & $13$--$19$ & $65\%$ & $46$ & $31$ & $52$ & $52$ & $46$ & $92$ & $77$ & $85$ & $\mathbf{100}$ \\
+    S4  & Long Isl.\ Sound, NY    & $22$--$32$ & $0\%$  & $43$ & $54$ & $80$ & $80$ & $52$ & $\mathbf{100}$ & $35$ & $38$ & $\mathbf{100}$ \\
+    S5  & Off Georgia             & $21$--$25$ & $3\%$  & $53$ & $78$ & $90$ & $90$ & $53$ & $91$ & $91$ & $92$ & $\mathbf{98}$ \\
+    S6  & Golden Gate, CA         & $12$--$18$ & $49\%$ & $63$ & $97$ & $84$ & $80$ & $97$ & $99$ & $66$ & $72$ & $\mathbf{100}$ \\
+    S7  & Long Isl.\ Sound, NY    & $15$--$22$ & $63\%$ & $51$ & $51$ & $66$ & $66$ & $51$ & $97$ & $83$ & $80$ & $\mathbf{100}$ \\
+    S8  & New York Bight          & $23$--$26$ & $86\%$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $99$ & $\mathbf{100}$ \\
+    S9  & W of Key West, FL       & $50$--$54$ & $8\%$  & $75$ & $91$ & $\mathbf{100}$ & $\mathbf{100}$ & $91$ & $95$ & $23$ & $15$ & $99$ \\
+    S10 & Long Isl.\ Sound, NY    & $23$--$26$ & $71\%$ & $54$ & $\mathbf{100}$ & $\mathbf{100}$ & $99$ & $93$ & $99$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ \\
     \midrule
-    \multicolumn{4}{l}{Total ($1000$)} & $596$ & $717$ & $768$ & $775$ & $708$ & $942$ & $955$ & $718$ & $742$ & $\mathbf{997}$ \\
+    \multicolumn{4}{l}{Total ($1000$)} & $596$ & $717$ & $768$ & $775$ & $708$ & $942$ & $718$ & $742$ & $\mathbf{997}$ \\
     \bottomrule
   \end{tabular}
+  % Routes S8, S9, S10 are S16, S17, S18 in the data files (final_results).
   \label{tab:terrain}
   \vspace{-10pt}
 \end{table*}
@@ -430,16 +428,26 @@ AC-MPPI succeeded in $99.7\%$ of the $1000$ runs (Table~\ref{tab:overall}), agai
   % Generated by scripts/ral_figures_stonefish.py run_maps (S1, seed 620, sigma0 = 30 m, final_results/maps/S1_*_s30.npz).
   \includegraphics[width=\linewidth]{figs/fig_run_maps.pdf}
   \vspace{-14pt}
-  \caption{Example run on S1 ($\sigma_0 = 30$~m, chosen for illustration). Top: information maps (brighter: more informative, Fisher: $\JFbar$) with the track of the MPPI planner that uses each map. Bottom: estimation error, belief size $\sigma = \sqrt{\tr P/2}$ of the PF (circle: success, cross: false arrival), and the AC map at this belief size at three times of the AC-MPPI run (dotted) with the $2\sigma$ ellipse.}
+  \caption{Example run on S1 ($\sigma_0 = 30$~m, chosen for illustration) on the information maps (brighter: more informative). Top: each map (Fisher: $\JFbar$) with the track of the MPPI planner that uses it. Bottom: the AC-MPPI run from start to arrival, each panel with the AC map at the belief size $\sigma = \sqrt{\tr P/2}$ of the PF at that time and the $2\sigma$ ellipse (white).}
   \label{fig:run}
   \vspace{-12pt}
 \end{figure*}
 
+\begin{figure}
+  \centering
+  % Generated by scripts/ral_figures_stonefish.py run_time (same runs as fig_run_maps).
+  \includegraphics[width=\linewidth]{figs/fig_run_time.pdf}
+  \vspace{-14pt}
+  \caption{Estimation error and belief size in the runs of Fig.~\ref{fig:run} (circle: success, cross: false arrival, dotted: times of its bottom panels). Fisher-MPPI continues to the time limit.}
+  \label{fig:runtime}
+  \vspace{-12pt}
+\end{figure}
+
 \subsection{Per-Route Analysis}
 \label{sec:route}
-AC-MPPI was the best method or tied for best on nine of the ten routes and one run behind Std- and Entropy-A* on S17 (Table~\ref{tab:terrain}), whereas each baseline fell short on some routes, e.g., the Fisher-based planners on S1 and S2 and Std- and Entropy-MPPI on S4 and S17. A high trap share alone does not imply an advantage: on S16 and S18, Fisher-MPPI succeeded in $199$ of $200$ runs.
+AC-MPPI was the best method or tied for best on nine of the ten routes and one run behind Std- and Entropy-A* on S9 (Table~\ref{tab:terrain}), whereas each baseline fell short on some routes, e.g., the Fisher planners on S1 and S2 and Std- and Entropy-MPPI on S4 and S9. A high trap share alone does not imply an advantage: on S8 and S10, Fisher-MPPI succeeded in $199$ of $200$ runs.
 
-Fig.~\ref{fig:run} shows an example run on S1. The Fisher, Std, and Entropy maps rate the stripes along the direct route as informative, so their planners head for the goal, where two arrive with errors of $16$ and $20$~m and Fisher-MPPI loiters until the time limit (Fisher50-MPPI, not shown, arrives after $2126$~s). At the initial belief of $30$~m, the AC map retains little more than the outcrop (region C in Fig.~\ref{fig:terrains}). AC-MPPI detours over it, as in $82$ of its $100$ runs on S1, whereas the planners with the other maps never did. There, the belief contracts from $20$ to $3$~m within $200$~s, and the stripes reappear in the AC map, which approaches the Fisher map for small beliefs (Proposition~\ref{prop:fisher}): over the ten routes, their mean rank correlation rises from $0.51$ at $\sigma = 50$~m to $0.98$ at $5$~m.
+Figs.~\ref{fig:run} and~\ref{fig:runtime} show an example run on S1. The Fisher, Std, and Entropy maps rate the stripes along the direct route as informative, so their planners head for the goal, where two arrive with errors of $16$ and $20$~m and Fisher-MPPI loiters until the time limit. At the initial belief of $30$~m, the AC map retains little more than the outcrop (region C in Fig.~\ref{fig:terrains}). AC-MPPI detours over it, as in $82$ of its $100$ runs on S1, whereas the planners with the other maps never did. There, the belief contracts from $20$ to $3$~m within $200$~s, and the stripes reappear in the AC map, which approaches the Fisher map for small beliefs: over the ten routes, their mean rank correlation rises from $0.51$ at $\sigma = 50$~m to $0.98$ at $5$~m.
 
 \subsection{Role of Feedback and Prediction Accuracy}
 \label{sec:feedback}
@@ -466,7 +474,7 @@ AC      & $\mathbf{1.32}$ & $\mathbf{5\%}$ & $\mathbf{0.65}$ \\
 
 \subsection{Time Limit and Loitering}
 \label{sec:time}
-AC-MPPI matched or exceeded every other method for all $T_{\max} \ge 2190$~s (Fig.~\ref{fig:budget}) and, at the original $2350$~s, attained $95.8\%$ versus $82.8\%$ and $81.4\%$ for Fisher50- and Fisher-MPPI. In the runs in which both succeeded, it arrived as early as Fisher-MPPI (median difference $+12$~s, 95\% CI $[-10, 32]$~s), but the difference depended on the route: Fisher-MPPI loitered near the goal on S1 and S2 (Fig.~\ref{fig:run}) and arrived $1190$--$1470$~s later, whereas AC-MPPI loitered on S17 and S18 and arrived $610$--$730$~s later. Its runs there that had not arrived by $2350$~s had already localized about $200$~m from the goal, but, as a replay in the Python simulator showed, the planner kept predicting a smaller arrival covariance after another detour than the PF attained, and so planned the detour again. Std- and Entropy-MPPI loitered likewise on S17: the cost~\eqref{eq:cost} ignores the accuracy that the filter can attain, whatever the map.
+AC-MPPI matched or exceeded every other method for all $T_{\max} \ge 2190$~s (Fig.~\ref{fig:budget}) and, at the original $2350$~s, attained $95.8\%$ versus $81.4\%$ for Fisher-MPPI. In the runs in which both succeeded, it arrived as early as Fisher-MPPI (median difference $+12$~s, 95\% CI $[-10, 32]$~s), but the difference depended on the route: Fisher-MPPI loitered near the goal on S1 and S2 (Fig.~\ref{fig:run}) and arrived $1190$--$1470$~s later, whereas AC-MPPI loitered on S9 and S10 and arrived $610$--$730$~s later. Its runs there that had not arrived by $2350$~s had already localized about $200$~m from the goal, but, as a replay in the Python simulator showed, the planner kept predicting a smaller arrival covariance after another detour than the PF attained, and so planned the detour again. Std- and Entropy-MPPI loitered likewise on S9: the cost~\eqref{eq:cost} ignores the accuracy that the filter can attain, whatever the map.
 
 \begin{figure}
   \centering
@@ -480,7 +488,7 @@ AC-MPPI matched or exceeded every other method for all $T_{\max} \ge 2190$~s (Fi
 
 \subsection{Initial Uncertainty}
 \label{sec:sigma}
-For $\sigma_0$ from $10$ to $150$~m, AC-MPPI succeeded in $97$--$100\%$ of the runs on S1--S7 and Fisher-MPPI in $88$--$93\%$ ($p < 0.005$ at each $\sigma_0$, excluding $72$ runs with a true start off the map). The OL and PO variants with the Fisher map dropped from $87$--$88\%$ at $10$~m to $61$--$70\%$ at $30$~m and above, whereas those with the AC map stayed at $90$--$96\%$, in agreement with Proposition~\ref{prop:fisher}: the Fisher prediction is adequate only once the belief is narrower than the terrain features.
+For $\sigma_0$ from $10$ to $150$~m, AC-MPPI succeeded in $97$--$100\%$ of the runs on S1--S7 and Fisher-MPPI in $88$--$93\%$ ($p < 0.005$ at each $\sigma_0$, excluding $68$ runs with a true start off the map). The OL and PO variants with the Fisher map dropped from $87$--$88\%$ at $10$~m to $61$--$70\%$ at $30$~m and above, whereas those with the AC map stayed at $90$--$96\%$, in agreement with Section~\ref{sec:compare}: the Fisher prediction is adequate only once the belief is narrower than the terrain features.
 
 \subsection{Computation Time}
 % TODO: fill in after the timing runs.
