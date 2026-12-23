@@ -245,7 +245,7 @@ Planners commonly use measures of the local relief. For the measurement~\eqref{e
   \JF(\bp) = \sigma_L^{-2}\,\nabla h(\bp)\,\nabla h(\bp)^\top,
   \label{eq:fisher}
 \end{equation}
-and $\JFbar$ denotes its mean over $\mathcal{W}(\bx)$. Std and Entropy cast the elevation variance and the terrain entropy measure~\cite{wang2015construction} into isotropic information (Table~\ref{tab:measures}). With any of these maps as $J$, the covariance along a path $\bp_1, \ldots, \bp_T$ is predicted by
+and $\JFbar$ denotes its mean over $\mathcal{W}(\bx)$. Std and Entropy cast the elevation variance and the terrain entropy measure~\cite{wang2015construction} into isotropic information (Table~\ref{tab:measures}). For Entropy, the elevations $h_i$ of the $N_w = 100$ map cells in $\mathcal{W}(\bx)$ are normalized to $f_i = h_i / \sum_j h_j$, and $H_f = -\sum_i f_i \log f_i$ is their entropy. It attains its maximum $\log N_w$ on flat terrain, where all $f_i$ are equal, so that $\log N_w - H_f$ is zero there and grows with the relief. With any of these maps as $J$, the covariance along a path $\bp_1, \ldots, \bp_T$ is predicted by
 \begin{equation}
   P_t = \big( (P_{t-1} + \sigma_q^2 I)^{-1} + J(\bp_t) \big)^{-1},
   \label{eq:riccati}
@@ -253,7 +253,7 @@ and $\JFbar$ denotes its mean over $\mathcal{W}(\bx)$. Std and Entropy cast the 
 which yields the PCRLB for $J = \JF$~\cite{tichavsky1998posterior, bergman1999terrain}. The AC map differs from the others in two respects.
 
 \begin{table}
-\caption{Terrain information maps. Overline: mean over the window $\mathcal{W}(\bx)$ of side $w$ centered at $\bx$. $H_f$: entropy of the $N_w$ depths in it, normalized to unit sum. $\propto$: scaled per terrain to the mean information of $\JFbar$.}
+\caption{Terrain information maps. Overline: mean over the window $\mathcal{W}(\bx)$ of side $w$ centered at $\bx$. $H_f$: entropy of the $N_w$ normalized elevations in it. $\propto$: scaled per terrain to the mean information of $\JFbar$.}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
