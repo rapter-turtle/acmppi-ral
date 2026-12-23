@@ -96,7 +96,7 @@ The main contributions are as follows:
 \begin{itemize}
     \item An autocorrelation-based terrain information model that depends on the current belief size and quantifies only the information that is unambiguous at that size.
     \item An MPPI planner that embeds this model in a belief-dependent covariance prediction along rollouts of an AUV maneuvering model, using maps precomputed at multiple belief levels.
-    \item An evaluation in over 15,000 Stonefish Monte Carlo runs of a REMUS~100 on ten routes over real bathymetry, against planners that use the other terrain information measures.
+    \item An evaluation in Stonefish Monte Carlo simulations of a REMUS~100 on ten routes over real bathymetry, against planners that use the other terrain information measures.
 \end{itemize}
 
 %% ---------------------------------------------------------------
@@ -204,14 +204,14 @@ The vehicle starts at $\bp_0 = \bar{\bp}_0 + \mathbf{e}_0$, $\mathbf{e}_0 \sim \
 \label{sec:autocorr}
 The proposed measure asks whether the terrain would look different if the position estimate were wrong by an offset $\bd$. It is computed in the four steps of Fig.~\ref{fig:steps}, shown there for an elongated terrain (top, one of the stripes in region B of Fig.~\ref{fig:terrains}) and a distinctive terrain (bottom, on the unique outcrop of region C).
 
-\textbf{Step 1: Shift the window.} The vehicle crosses a window $\mathcal{W}(\bx)$ of side $\ell$ centered at $\bx$. If the estimate is wrong by $\bd$, the measurements are compared with the map in the window shifted by $\bd$. In Fig.~\ref{fig:steps}, $\bd_1$ points along the elongated feature and $\bd_2$ across it, both with a length of $50$~m.
+\textbf{Step 1: Shift the window.} The vehicle crosses a window $\mathcal{W}(\bx)$ of side $\ell$ centered at $\bx$. If the estimate is wrong by $\bd$, the measurements are compared with the map in the window shifted by $\bd$. In Fig.~\ref{fig:steps}, $\bd_1$ points along the elongated feature and $\bd_2$, of the same length, across it.
 
 \textbf{Step 2: Compare the elevations.} The mismatch between the two windows is the mean squared elevation difference
 \begin{equation}
   D(\bx, \bd) = \frac{1}{|\mathcal{W}|}\int_{\mathcal{W}(\bx)} \big( h(\bq + \bd) - h(\bq) \big)^2 \, d\bq.
   \label{eq:D}
 \end{equation}
-On the elongated terrain, $\bd_1$ barely changes the elevations ($\sqrt{D} = 0.05$~m), whereas $\bd_2$ does ($0.19$~m). On the distinctive terrain, both do ($0.31$ and $0.49$~m).
+On the elongated terrain, $\bd_1$ barely changes the elevations, whereas $\bd_2$ does. On the distinctive terrain, both do.
 
 \textbf{Step 3: Repeat for all shifts.} Evaluating~\eqref{eq:D} for every $\bd$ yields the mismatch map. It contains the local autocorrelation $R_{\bx}$, since $D(\bx,\bd) = 2\big(R_{\bx}(\mathbf{0}) - R_{\bx}(\bd)\big)$ for locally stationary terrain. $D$ vanishes at $\bd = \mathbf{0}$, and a small value elsewhere (dark) marks an offset that the terrain cannot distinguish from the truth. The elongated terrain has a dark band of such offsets along the feature, which contains $\bd_1$.
 
@@ -225,7 +225,7 @@ where $\sigma_A$ is the residual scale of the model, a design parameter that nee
   \Sigma_\sigma(\bx) = \textstyle\int \bd\,\bd^\top\, \pi_\sigma(\bd \mid \bx)\, d\bd,
   \label{eq:second_moment}
 \end{equation}
-is the expected squared error after crossing the window. On the elongated terrain, $\bd_1$ remains likely and $\bd_2$ does not, so the uncertainty shrinks across the feature but not along it, and the error $\sqrt{\tr\Sigma_\sigma}$ falls only from $71$ to $54$~m. On the distinctive terrain, only offsets near zero remain, and it falls to $9$~m.
+is the expected squared error after crossing the window. On the elongated terrain, $\bd_1$ remains likely and $\bd_2$ does not, so the uncertainty shrinks across the feature but not along it, and the error $\sqrt{\tr\Sigma_\sigma}$ remains large. On the distinctive terrain, only offsets near zero remain, and the error becomes small.
 
 The autocorrelation-based information per ping is the corresponding increase of the precision,
 \begin{equation}
@@ -271,7 +271,7 @@ First, it accounts for ambiguity. The Fisher information uses only the local slo
 
 Second, it depends on the belief size. The other maps are fixed, whereas repetitive terrain gains information in the AC map once $\sigma$ falls below its period. Only for a small belief, where $h$ is nearly linear over the likely offsets, does $\JA$ behave like the Fisher information.
 
-Figs.~\ref{fig:terrains} and~\ref{fig:steps} show the consequence as the expected error after one pass, $\sqrt{\tr\Sigma_{\sigma_0}}$ for AC and $\sqrt{\tr(\sigma_0^{-2}I + J_M)^{-1}}$ for the others, where $J_M$ is the total information of the $M$ pings spread evenly over the window. On the distinctive window of Fig.~\ref{fig:steps}, Fisher and AC agree ($8$ and $9$~m), but on the elongated one, Fisher predicts $15$~m instead of $54$~m. In Fig.~\ref{fig:terrains}, all maps rate the flat region A as the least informative ($46$--$57$~m, against $71$~m before the pass) and the unique outcrop C as the most informative ($6$--$13$~m). On the repetitive stripes B, the other maps predict $17$--$20$~m, whereas the AC map predicts $53$~m. A planner relying on the other maps is thus drawn to terrain that causes false convergence.
+Figs.~\ref{fig:terrains} and~\ref{fig:steps} show the consequence as the expected error after one pass, $\sqrt{\tr\Sigma_{\sigma_0}}$ for AC and $\sqrt{\tr(\sigma_0^{-2}I + J_M)^{-1}}$ for the others, where $J_M$ is the total information of the $M$ pings spread evenly over the window. On the distinctive window of Fig.~\ref{fig:steps}, Fisher and AC agree, but on the elongated one, Fisher predicts a much smaller error than AC. In Fig.~\ref{fig:terrains}, all maps rate the flat region A as the least informative and the unique outcrop C as the most informative. On the repetitive stripes B, however, only the AC map predicts that a large error remains. A planner relying on the other maps is thus drawn to terrain that causes false convergence.
 
 \subsection{Multi-Scale Precomputation and Normalization}
 Because~\eqref{eq:D}--\eqref{eq:Jac} depend only on the map and $\sigma$, $\JA$ is precomputed offline on map nodes and a finite set of belief levels $\mathcal{S}$ (Table~\ref{tab:params}), extended by $\sigma_0$ when $\sigma_0 > 50$~m. For each offset $\bd$ on a square grid with spacing $\Delta_d = \max(\Delta_h, \sigma/5)$ within $\|\bd\| \le 3\sigma$, where $\Delta_h$ is the map resolution, box-filtering $(h(\cdot + \bd) - h(\cdot))^2$ over the window yields $D(\cdot,\bd)$ for all nodes at once, i.e., at a cost of $O(N_d N_h)$ per level for $N_d$ offsets and $N_h$ map cells. The term $\Delta_d^2/12$ is added to the diagonal of $\Sigma_\sigma$ to account for the grid resolution. Like the Std and Entropy maps, $\JA$ is then multiplied by one factor per terrain, such that its terrain mean at the smallest level equals that of the Fisher information. At run time, $\JA(\bx, \sigma)$ is obtained by a nearest-node lookup and a linear interpolation in $\log\sigma$, with $\sigma$ clipped to the range of $\mathcal{S}$.
@@ -294,12 +294,13 @@ Fig.~\ref{fig:architecture} shows the proposed planner, AC-MPPI.
 \end{figure}
 
 \subsection{Rollout Model}
+% Deviation from the 6-DOF model in 48 random sequences: at most 0.6 m after 10 s, median 3.6 m and at most 30 m after 400 s.
 For the rollouts, \eqref{eq:kinetics} is reduced to the horizontal plane ($w = p = q = 0$, $\phi = \theta = 0$, fixed propeller speed), which yields the surge--sway--yaw model
 \begin{equation}
   \mathbf{M}_h\dot{\nu}_h + \mathbf{C}_h(\nu_h)\nu_h + \mathbf{D}_h(\nu_h)\nu_h = \tau_h(\delta_r)
   \label{eq:horizontal}
 \end{equation}
-with $\nu_h = [u, v, r]^\top$ and the corresponding rows and columns of~\eqref{eq:kinetics} and~\eqref{eq:tau}. The reduction neglects the depth and attitude dynamics, which are weakly coupled with the steering of the slender hull and are regulated by the depth autopilot. Under $48$ random heading-rate sequences at constant depth, the rollout positions deviated from those of the 6-DOF model by at most $0.6$~m after one replanning period ($10$~s) and by a median of $3.6$~m (at most $30$~m) after the $400$~s horizon. Only the rollouts are reduced, whereas the vehicle itself is simulated with all six degrees of freedom (Section~\ref{sec:setup}).
+with $\nu_h = [u, v, r]^\top$ and the corresponding rows and columns of~\eqref{eq:kinetics} and~\eqref{eq:tau}. The reduction neglects the depth and attitude dynamics, which are weakly coupled with the steering of the slender hull and are regulated by the depth autopilot. Under random heading-rate sequences at constant depth, the rollout positions stayed close to those of the 6-DOF model over one replanning period and typically deviated by a few meters after the full horizon. Only the rollouts are reduced, whereas the vehicle itself is simulated with all six degrees of freedom (Section~\ref{sec:setup}).
 
 The decision variable is a sequence of heading rates $U = (u_0, \ldots, u_{N-1})$ within $\pm r_{\max}$, each held for $\Delta t$, which the heading autopilot tracks as $r_{\mathrm{ref}} = u_i$ during step $i$ and $\psi_{\mathrm{ref}}(t) = \psi_0 + \int_0^t r_{\mathrm{ref}}\,dt'$. Each rollout starts from the measured velocities, is integrated with a $0.5$~s step, and is evaluated at the points $\bp_1, \ldots, \bp_T$ reached after each $\Delta t$. A rollout that passes within $r_a$ of the goal is terminated there. Otherwise, the path is completed by a straight segment to the goal, evaluated every $25$~m, so that every candidate is evaluated up to arrival.
 
@@ -347,7 +348,7 @@ The missions were simulated in Stonefish~1.6~\cite{cieslak2019stonefish} with th
 The ten routes (S1--S10) are $1.4$~km long, each on a $2$~km~$\times$~$2$~km crop of NOAA BlueTopo multibeam bathymetry\footnote{\url{https://nauticalcharts.noaa.gov/data/bluetopo.html}} at $5$~m resolution and at depths of $12$ to $63$~m (Table~\ref{tab:terrain}). The terrain comprises parallel stripes with an isolated outcrop (S1, Fig.~\ref{fig:terrains}), a channel between shallower banks (S2, S3, S6), a smooth seafloor bordered by an irregular sand-wave field (S4) or by rugged relief (S5), faint parallel stripes (S7, S10), patches of rough relief (S8), and a smooth slope bordered by steps (S9).
 
 \subsubsection{Compared methods}
-Nine methods were compared (Table~\ref{tab:overall}). Straight-LOS follows the straight line to the goal with line-of-sight (LOS) guidance. The others combine a planner, A* or MPPI, with one of the maps of Table~\ref{tab:measures}. The A* planners plan once from the initial estimate on a $20$~m grid with the edge cost (length)$\times(1 + \lambda\bar{e})$, where $\bar{e} \in [0, 1]$ is the expected error after one pass (Fig.~\ref{fig:terrains}), rescaled over the map, and follow the plan with LOS guidance. The MPPI planners use~\eqref{eq:prediction} with the respective map and replan every $T_r$ from the current PF estimate and covariance. Since the depth varies little relative to its mean, the entropy measure is nearly proportional to the variance, and the Std and Entropy maps almost coincide (correlation of their logarithms above $0.98$ on every route). All planner parameters were fixed before the evaluation and are the same on all routes.
+Nine methods were compared (Table~\ref{tab:overall}). Straight-LOS follows the straight line to the goal with line-of-sight (LOS) guidance. The others combine a planner, A* or MPPI, with one of the maps of Table~\ref{tab:measures}. The A* planners plan once from the initial estimate on a $20$~m grid with the edge cost (length)$\times(1 + \lambda\bar{e})$, where $\bar{e} \in [0, 1]$ is the expected error after one pass (Fig.~\ref{fig:terrains}), rescaled over the map, and follow the plan with LOS guidance. The MPPI planners use~\eqref{eq:prediction} with the respective map and replan every $T_r$ from the current PF estimate and covariance. Since the depth varies little relative to its mean, the entropy measure is nearly proportional to the variance, and the Std and Entropy maps almost coincide on every route. All planner parameters were fixed before the evaluation and are the same on all routes.
 
 \subsubsection{Metrics}
 A run ends with a success, a false arrival, or a timeout (Section~\ref{sec:problem}-C), or when the vehicle leaves the map. The time limit $T_{\max} = 4700$~s is about five times the duration of the direct route. Since all methods share the same seeds, two success rates are compared with the exact McNemar test, which considers only the runs in which one method succeeded and the other failed, and a difference is called significant if $p < 0.01$. Arrival times are compared by the median difference over the runs in which both methods succeeded. All simulations ran on a $16$-core Linux computer (\tbd{[CPU, RAM]}).
@@ -385,10 +386,11 @@ A run ends with a success, a false arrival, or a timeout (Section~\ref{sec:probl
 
 \subsection{Overall Performance}
 \label{sec:overall}
-AC-MPPI succeeded in $99.7\%$ of the $1000$ runs (Table~\ref{tab:overall}), against $94.2\%$ for Fisher-MPPI, the best of the other methods. In $58$ runs only AC-MPPI succeeded, and in $3$ only Fisher-MPPI ($p < 10^{-4}$, as for every other method). Straight-LOS and the A* planners reached $60$--$78\%$ and failed almost only by false arrival, whereas Std- and Entropy-MPPI ($72$--$74\%$, no significant difference between the two, $p = 0.12$) also timed out. The AC map did not help A* ($70.8\%$), probably because few places are informative at the initial belief and a sum of fixed edge costs cannot credit a detour over them with the contraction that persists afterwards.
+% AC- vs. Fisher-MPPI: 58 runs succeeded only with AC-MPPI, 3 only with Fisher-MPPI. McNemar p < 1e-4 against every other method. Std- vs. Entropy-MPPI: p = 0.12.
+AC-MPPI succeeded in nearly all runs (Table~\ref{tab:overall}) and significantly more often than every other method. Fisher-MPPI was the second best. Straight-LOS and the A* planners failed almost only by false arrival, whereas Std- and Entropy-MPPI, which did not differ significantly from each other, also timed out. The AC map did not help A*, probably because few places are informative at the initial belief and a sum of fixed edge costs cannot credit a detour over them with the contraction that persists afterwards.
 
-% Generated by scripts/ral_prediction_accuracy.py (all 4000 MPPI tracks of the main runs, no new simulation).
-The order of the MPPI planners follows the accuracy of their covariance predictions. Replayed from the start along all recorded MPPI tracks, \eqref{eq:prediction} underestimated the PF uncertainty $\sqrt{\tr P}$ after the $400$~s horizon by a median factor of $1.5$ with the AC map, $2.3$ with the Fisher map, and about $3$ with the Std and Entropy maps.
+% From scripts/ral_prediction_accuracy.py (all 4000 MPPI tracks of the main runs): median factor 1.5 (AC), 2.3 (Fisher), about 3 (Std, Entropy).
+The order of the MPPI planners follows the accuracy of their covariance predictions. Replayed from the start along all recorded MPPI tracks, \eqref{eq:prediction} underestimated the PF uncertainty $\sqrt{\tr P}$ at the end of the horizon with every map, but least with the AC map, followed by the Fisher map and then the Std and Entropy maps.
 
 \begin{table*}
   \centering
@@ -440,12 +442,13 @@ The order of the MPPI planners follows the accuracy of their covariance predicti
 
 \subsection{Per-Route Analysis}
 \label{sec:route}
-AC-MPPI was the best method or tied for best on nine of the ten routes and one run behind Std- and Entropy-A* on S9 (Table~\ref{tab:terrain}), whereas each baseline fell short on some routes, e.g., the Fisher planners on S1 and S2 and Std- and Entropy-MPPI on S4 and S9. A high ambiguous share alone does not imply an advantage: on S8 and S10, Fisher-MPPI succeeded in $199$ of $200$ runs.
+AC-MPPI was the best method or tied for best on all routes except S9, where it was a single run behind Std- and Entropy-A* (Table~\ref{tab:terrain}). Each baseline, in contrast, fell short on some routes, e.g., the Fisher planners on S1 and S2 and Std- and Entropy-MPPI on S4 and S9. A high ambiguous share alone does not imply an advantage. On S8 and S10, Fisher-MPPI succeeded in nearly every run as well.
 
-Figs.~\ref{fig:run} and~\ref{fig:runtime} show the runs of the MPPI planners on S1 for one seed. The Fisher, Std, and Entropy maps show the outcrop (region C in Fig.~\ref{fig:terrains}) but also rate the stripes along the direct route as informative. Their planners therefore head for the goal, where Std- and Entropy-MPPI arrive with errors of $20$ and $16$~m and Fisher-MPPI loiters until the time limit. At the initial belief of $30$~m, the AC map retains little more than the outcrop. AC-MPPI detours over it, as in $82$ of its $100$ runs on S1, whereas no other method ever did, not even AC-A*. Its belief contracts from $20$ to $3$~m within $200$~s, while those of the other planners are still at $19$--$26$~m at $600$~s, and the stripes reappear in the AC map because the contracted belief can resolve them.
+Figs.~\ref{fig:run} and~\ref{fig:runtime} show the runs of the MPPI planners on S1 for one seed. The Fisher, Std, and Entropy maps show the outcrop (region C in Fig.~\ref{fig:terrains}) but also rate the stripes along the direct route as informative. Their planners therefore head for the goal, where Std- and Entropy-MPPI arrive at a wrong position and Fisher-MPPI loiters until the time limit. At the initial belief, the AC map retains little more than the outcrop. AC-MPPI detours over it, as in most of its runs on S1, whereas no other method ever did, not even AC-A*. Its belief contracts sharply there, while those of the other planners remain much larger, and the stripes reappear in the AC map because the contracted belief can resolve them.
 
 \subsection{Arrival Time and Loitering}
 \label{sec:time}
+% Paired median arrival time, AC-MPPI minus Fisher-MPPI: all routes +12 s (95% CI [-10, 32] s), S1 -1470 s, S2 -1193 s, S9 +734 s, S10 +613 s.
 Fig.~\ref{fig:budget} shows how the success rate grows with the mission time. Straight-LOS and the A* planners led early, but AC-MPPI then overtook them and stayed ahead of every other method until the time limit. In the runs in which both succeeded, AC- and Fisher-MPPI arrived at about the same time in the median, but the difference depended on the route. Fisher-MPPI loitered near the goal on S1 (Fig.~\ref{fig:run}) and S2 and arrived considerably later there, whereas AC-MPPI did so on S9 and S10. On S9, the vehicle often kept circling around the goal although it was already localized. In an offline replay, the planner predicted a slightly smaller error at arrival after another detour than on the direct path, which the PF did not attain, and so planned the detour again. Std- and Entropy-MPPI loitered likewise, mostly on S4 and S9, probably because the cost~\eqref{eq:cost} ignores the accuracy that the filter can attain.
 
 \begin{figure}
