@@ -321,7 +321,7 @@ where $\bs_0 = \mathbf{0}$ and $\bs_{\pm i} = \pm\sqrt{3\mu_i}\,\mathbf{e}_i$ ar
   S(U) = \tr P_T + \alpha\, T(U) + c_{\mathrm{out}}\,\mathbb{1}_{\mathrm{out}}(U),
   \label{eq:cost}
 \end{equation}
-where $T(U) = \sum_t \tau_t$ is the predicted travel time to the goal, including the straight completion if the rollout does not reach the goal within its horizon, and $\mathbb{1}_{\mathrm{out}}$ penalizes rollouts that leave the map. Replacing $\JA$ in~\eqref{eq:pred_c} by another information map yields the baseline MPPI planners of Section~\ref{sec:results}.
+where $T(U) = \sum_t \tau_t$ is the predicted travel time to the goal and $\mathbb{1}_{\mathrm{out}}$ penalizes rollouts that leave the map. If a rollout does not reach the goal within its horizon, the remaining distance is converted to time at the cruise speed, as in minimum-time MPPI~\cite{cai2022risk, cai2024evora}. Replacing $\JA$ in~\eqref{eq:pred_c} by another information map yields the baseline MPPI planners of Section~\ref{sec:results}.
 
 \subsection{MPPI Update}
 At each replanning instant, $K$ sequences $U^k = \mathrm{clip}(\bar{U} + \boldsymbol{\epsilon}^k)$, $\boldsymbol{\epsilon}^k \sim \mathcal{N}(\mathbf{0}, \sigma_u^2 I)$, are sampled around the nominal sequence $\bar{U}$, which is included unperturbed together with the direct-to-goal sequence $U_{\mathrm{dir}}$. With the weights
