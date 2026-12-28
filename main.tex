@@ -67,7 +67,7 @@ Marine robotics, localization, motion and path planning, planning under uncertai
 %% ---------------------------------------------------------------
 \section{Introduction}
 \label{sec:intro}
-\IEEEPARstart{A}{utonomous} underwater vehicles (AUVs) operate without satellite positioning, and their dead-reckoning (DR) solution from inertial sensors and a Doppler velocity log (DVL) drifts without bound~\cite{paull2014auv}. Terrain-referenced navigation (TRN) bounds this drift by matching seafloor measurements to a prior bathymetric map~\cite{melo2017survey}, even with the single-beam altimeter that many AUVs carry~\cite{claus2015terrain} (Fig.~\ref{fig:auv}). TRN is posed as recursive Bayesian estimation, in which DR predicts the position belief and each measurement updates it through its likelihood under the map~\cite{bergman1999terrain}. Because the map is nonlinear in the position and several positions may explain the same measurements, the posterior is non-Gaussian and often multimodal. Kalman-type filters, which approximate the posterior by a single Gaussian, can then diverge. TRN therefore commonly uses particle filters (PFs), which represent such posteriors with weighted samples~\cite{kim2018comparison, teixeira2017robust}.
+\IEEEPARstart{A}{utonomous} underwater vehicles (AUVs) operate without satellite positioning, and their dead-reckoning (DR) solution from inertial sensors and a Doppler velocity log (DVL) drifts without bound. Terrain-referenced navigation (TRN) bounds this drift by matching seafloor measurements to a prior bathymetric map~\cite{melo2017survey}, even with the single-beam altimeter that many AUVs carry~\cite{claus2015terrain} (Fig.~\ref{fig:auv}). Since several positions may explain the same measurements, the posterior over the position, i.e., the belief, is often multimodal, and Kalman-type filters, which assume a single Gaussian, can diverge. TRN therefore commonly uses particle filters (PFs), which represent the belief with weighted samples~\cite{kim2018comparison, teixeira2017robust}.
 
 \begin{figure}
   \centering
@@ -81,16 +81,16 @@ Marine robotics, localization, motion and path planning, planning under uncertai
 
 How informative a terrain location is, however, depends on the current uncertainty. After a long DR transit, the position error can reach tens of meters. Sand waves resolve a small error but become ambiguous once the error exceeds their period, and a ridge never resolves the error along it, because positions offset by one period or along the ridge explain the measurements equally well. The PF can then converge to a wrong position while reporting a small covariance. The uncertainty also changes in real time as the filter converges or drifts, and the information that the same terrain offers changes with it. A planner therefore needs an information model that depends on the current belief and not on the terrain alone.
 
-Planners commonly quantify terrain information by the Fisher information, the elevation standard deviation, or the terrain entropy~\cite{wang2015construction, hausler2013cooperative}. These measures depend on the map alone, not on the belief. The Fisher information is valid only for errors small compared with the terrain features, and the other two measure only the magnitude of the elevation variation. All three therefore rate repetitive or elongated terrain as informative even when its features cannot be told apart, and a planner using them predicts a contraction that the filter cannot attain. Particle-based measures capture the ambiguity~\cite{hoffmann2010mobile} but are too costly to evaluate for many candidate paths at every replanning.
+Planners commonly quantify terrain information by the Fisher information, the elevation standard deviation, or the terrain entropy~\cite{wang2015construction, hausler2013cooperative}. These measures depend on the map alone and rate repetitive or elongated terrain as informative even when its features cannot be told apart, so a planner using them predicts a contraction that the filter cannot attain. Particle-based measures capture the ambiguity~\cite{hoffmann2010mobile} but are too costly to evaluate for many candidate paths at every replanning.
 
-With a belief-dependent model, the value of a terrain feature depends on the terrain crossed before it. The cost of a path is then not a sum of fixed edge costs, as a standard graph search requires, and the precomputed information maps are discrete, which hinders gradient-based optimization. Model predictive path integral (MPPI) control~\cite{williams2017model} suits this setting. It samples control sequences, simulates each through the nonlinear vehicle dynamics, and averages them with cost-based weights, so it needs neither an additive cost nor its gradient. The rollouts are independent and can be evaluated in parallel, and receding-horizon replanning restarts the covariance prediction from the current PF covariance.
+With a belief-dependent model, the value of a terrain feature depends on the terrain crossed before it, so the cost of a path is not a sum of fixed edge costs, as a standard graph search requires. Model predictive path integral (MPPI) control~\cite{williams2017model} suits this setting, because it scores each sampled control sequence by simulating the entire path and needs neither an additive cost nor its gradient.
 
-This article proposes autocorrelation-informed MPPI (AC-MPPI), an ambiguity-aware active localization planner. Its terrain information model combines the local terrain autocorrelation (AC) with the belief size, i.e., the standard deviation of the position belief, and retains only the information that is unambiguous at that size, so repetitive terrain counts only once the belief can resolve its period. Because the model depends only on the map and the belief size, it is precomputed at several belief levels and looked up at the cost of a Fisher information map. AC-MPPI evaluates it at the belief size predicted along each rollout and minimizes the predicted covariance at arrival together with the travel time.
+This article proposes autocorrelation-informed MPPI (AC-MPPI), an ambiguity-aware active localization planner. Its information model combines the local terrain autocorrelation (AC) with the belief size, i.e., the standard deviation of the position belief, and retains only the information that is unambiguous at that size. AC-MPPI evaluates this model at the belief size predicted along each rollout and minimizes the predicted covariance at arrival together with the travel time.
 
 The main contributions are as follows:
 \begin{itemize}
-    \item An autocorrelation-based terrain information model that depends on the current belief size and quantifies only the information that is unambiguous at that size.
-    \item An MPPI planner that embeds this model in a belief-dependent covariance prediction along rollouts of an AUV maneuvering model, using maps precomputed at multiple belief levels.
+    \item An autocorrelation-based terrain information model that depends on the belief size and quantifies only the unambiguous information.
+    \item An MPPI planner that predicts the covariance along AUV rollouts with this model, using maps precomputed at several belief levels.
     \item An evaluation in Stonefish Monte Carlo simulations of a REMUS~100 on ten routes over real bathymetry, against planners that use the other terrain information measures.
 \end{itemize}
 
@@ -99,13 +99,13 @@ The main contributions are as follows:
 %% ---------------------------------------------------------------
 \section{Related Work}
 \label{sec:related}
-\textbf{Terrain-referenced navigation.} TRN matches measured depths or altitudes to a prior terrain map, usually with point-mass filters or PFs~\cite{bergman1999terrain, melo2017survey}. For underwater TRN, PFs have been compared with Kalman-type filters~\cite{kim2014nonlinear, kim2018comparison}, and field data from a glider~\cite{claus2015terrain} and a long-range AUV~\cite{salavasidis2019terrain} have shown that TRN bounds the drift even with a limited sensor suite. Terrain ambiguity and symmetries can make the PF diverge, which robust formulations mitigate~\cite{teixeira2017robust}, and recent work accounts for map uncertainty in the PF likelihood~\cite{torroba2022fully}. These studies improve the estimator but treat the path as given.
+\textbf{Terrain-referenced navigation.} TRN usually matches measured depths or altitudes to a prior terrain map with point-mass filters or PFs~\cite{bergman1999terrain, melo2017survey}. For underwater TRN, PFs have been compared with Kalman-type filters~\cite{kim2014nonlinear, kim2018comparison}, and field data from a glider have shown that TRN bounds the drift even with a limited sensor suite~\cite{claus2015terrain}. Robust formulations mitigate the PF divergence caused by ambiguous terrain~\cite{teixeira2017robust}, and recent work accounts for map uncertainty in the PF likelihood~\cite{torroba2022fully}. These studies improve the estimator but treat the path as given.
 
-\textbf{Terrain information and active localization.} Terrain suitability is rated by the elevation standard deviation, the terrain entropy, or the Fisher information~\cite{wang2015construction}, and the Fisher information accumulated along a path yields the posterior Cram\'er--Rao lower bound (PCRLB)~\cite{tichavsky1998posterior}. Such local measures miss the large errors of competing hypotheses, which are governed by the ambiguity of the measurement under an offset~\cite{bell1997extended}. In TRN, the terrain autocorrelation describes this ambiguity, since position errors are resolved by correlating the measurements with the map~\cite{nygren2004terrain}. Active localization selects actions that reduce the localization uncertainty~\cite{fox1998active}. Belief-space planners predict the belief along candidate paths with linear-Gaussian estimators~\cite{prentice2009belief}. Fisher information fields precomputed on a grid guide active visual localization~\cite{zhang2019beyond}, active simultaneous localization and mapping (SLAM) scores paths by optimality criteria of linearized Gaussian models~\cite{placed2023general, bai2024graph}, and belief-space tree search guides the exploration of surface vehicles~\cite{li2026vibeit}. Such planners typically assume a known data association~\cite{pathak2018unified}. Perceptual aliasing has been handled with Gaussian-mixture beliefs~\cite{pathak2018unified} or tree search over discrete data-association hypotheses~\cite{barenboim2023monte}. In TRN, planners have steered over informative terrain~\cite{hausler2013cooperative, ma2020auv} or chosen actions that discriminate PF hypotheses~\cite{fairfield2008active}. Mutual information computed from particles avoids the Gaussian approximation~\cite{hoffmann2010mobile}, but its cost grows with the numbers of particles and sampled measurements.
+\textbf{Terrain information and active localization.} Terrain suitability is rated by the elevation standard deviation, the terrain entropy, or the Fisher information~\cite{wang2015construction}, and the Fisher information accumulated along a path yields the posterior Cram\'er--Rao lower bound (PCRLB)~\cite{tichavsky1998posterior}. Such local measures miss the large errors of competing hypotheses, which are governed by the ambiguity of the measurement under an offset~\cite{bell1997extended}. In TRN, the terrain autocorrelation describes this ambiguity~\cite{nygren2004terrain}. Active localization selects actions that reduce the localization uncertainty~\cite{fox1998active}. Belief-space planners predict the belief with linear-Gaussian estimators~\cite{prentice2009belief}, precomputed Fisher information fields guide active visual localization~\cite{zhang2019beyond}, active SLAM scores paths by optimality criteria of linearized Gaussian models~\cite{placed2023general, bai2024graph}, and belief-space tree search guides the exploration of surface vehicles~\cite{li2026vibeit}. These planners typically assume a known data association, whereas perceptual aliasing has been handled with Gaussian-mixture beliefs~\cite{pathak2018unified} or tree search over data-association hypotheses~\cite{barenboim2023monte}. In TRN, planners have steered over informative terrain~\cite{hausler2013cooperative} or chosen actions that discriminate PF hypotheses~\cite{fairfield2008active}. Mutual information computed from particles avoids the Gaussian approximation~\cite{hoffmann2010mobile}, but its cost grows with the number of particles.
 
-\textbf{Sampling-based model predictive control (MPC).} MPPI samples perturbed control sequences, simulates each through the nonlinear dynamics, and updates the nominal sequence by the cost-weighted average of the perturbations~\cite{williams2017model, williams2018information}. The update uses only the costs of the rollouts, not their derivatives, and copes with non-convex costs~\cite{kim2022smooth}, including lookups in precomputed maps such as occupancy grids~\cite{mohamed2022autonomous}. The nonlinear vehicle model is used without linearization~\cite{nicolay2023enhancing}, and the independent rollouts are evaluated in parallel, which permits real-time replanning~\cite{williams2017model}. Active localization benefits from all of these, because its cost depends on discrete information maps and on the belief accumulated along the entire path. Variants smooth the commands~\cite{kim2022smooth}, reshape the sampling distribution~\cite{mohamed2022autonomous, trevisan2024biased}, or account for disturbances and risk~\cite{gandhi2021robust, mohamed2025chance}, and MPPI has been applied to AUVs~\cite{nicolay2023enhancing} and surface vessels~\cite{trevisan2024biased, ramkumarsudha2027mppi}.
+\textbf{Sampling-based model predictive control (MPC).} MPPI samples perturbed control sequences, simulates each through the nonlinear dynamics, and updates the nominal sequence by the cost-weighted average of the perturbations~\cite{williams2017model}. It copes with non-convex costs~\cite{kim2022smooth} and lookups in precomputed maps such as occupancy grids~\cite{mohamed2022autonomous}, and its independent rollouts run in parallel, which permits real-time replanning. Variants smooth the commands~\cite{kim2022smooth}, reshape the sampling distribution~\cite{mohamed2022autonomous, trevisan2024biased}, or account for disturbances and risk~\cite{gandhi2021robust, mohamed2025chance}, and MPPI has been applied to AUVs~\cite{nicolay2023enhancing} and surface vessels~\cite{trevisan2024biased, ramkumarsudha2027mppi}.
 
-\textbf{Perception-aware planning.} Perception-aware MPC keeps a point of interest visible by solving a nonlinear program~\cite{falanga2018pampc}. Sampling-based planners add perception terms that reward lines of sight toward the goal through unknown space~\cite{zhai2026pampi}, score the coverage forward-simulated along each rollout~\cite{ramkumarsudha2027mppi}, or penalize target occlusion~\cite{masnavi2022visibility}, and C2U-MPPI propagates an open-loop state covariance to bound the collision risk~\cite{mohamed2025chance}. Feature-visibility proxies serve the same purpose in perception-aware exploration~\cite{shi2026perception}. These terms model visibility, coverage, or collision risk, and the only predicted covariance among them receives no measurement updates, so measurement ambiguity does not enter. AC-MPPI instead predicts the localization covariance along each rollout with an information model that discounts measurements that are ambiguous at the current belief size.
+\textbf{Perception-aware planning.} Perception-aware MPC keeps a point of interest visible~\cite{falanga2018pampc}, and feature-visibility proxies guide exploration~\cite{shi2026perception}. Sampling-based planners reward lines of sight toward the goal~\cite{zhai2026pampi}, score the coverage along each rollout~\cite{ramkumarsudha2027mppi}, penalize target occlusion~\cite{masnavi2022visibility}, or bound the collision risk with an open-loop state covariance~\cite{mohamed2025chance}. These terms model visibility, coverage, or collision risk, but not the ambiguity of the measurements. AC-MPPI instead predicts the localization covariance along each rollout with an information model that discounts measurements that are ambiguous at the current belief size.
 
 %% ---------------------------------------------------------------
 %%  SECTION III -- PROBLEM FORMULATION
@@ -118,19 +118,7 @@ The AUV is described by the 6-DOF model
 \begin{equation}
   \mathbf{M}\dot{\nu} + \mathbf{C}(\nu)\nu + \mathbf{D}(\nu)\nu + g(\eta) = \tau(\delta_r, \delta_s, n), \label{eq:kinetics}
 \end{equation}
-where $\eta = [x, y, z, \phi, \theta, \psi]^\top$ is the position and attitude, $\nu = [u, v, w, p, q, r]^\top$ is the body-fixed velocity at the center of buoyancy, $\mathbf{M}$ is the inertia matrix with the added mass, $\mathbf{C}$ is the Coriolis--centripetal matrix, $\mathbf{D}(\nu)\nu$ collects the linear damping, hull lift and drag, and cross-flow drag, $g$ is the restoring force, and $\tau$ results from the rudder angle $\delta_r$, stern-plane angle $\delta_s$, and propeller speed $n$. The REMUS~100 parameters~\cite{allen2000propulsion} of an open-source implementation\footnote{\url{https://github.com/cybergalactic/PythonVehicleSimulator}} are used (Table~\ref{tab:params}). With the propeller thrust $X_p$ and torque $Q_p$,
-\begin{equation}
-  \tau = \big[(1 - t_d)X_p + X_f,\, Y_f,\, Z_f,\, \kappa Q_p,\, l_f Z_f,\, -l_f Y_f\big]^\top, \label{eq:tau}
-\end{equation}
-where $t_d$ is the thrust deduction and $\kappa$ scales the torque to the roll moment. The rudder and stern-plane pairs, each of area $A_f$ at $l_f$ aft of the center of buoyancy, produce the lift $Y_f = -\tfrac{1}{2}\rho_w A_f C_{L,r}(u^2 + v^2)\,\delta_r$ and $Z_f = -\tfrac{1}{2}\rho_w A_f C_{L,s}(u^2 + w^2)\,\delta_s$ and the drag $X_f = Y_f\delta_r + Z_f\delta_s$, with the water density $\rho_w$ and the lift coefficients $C_{L,r}$ and $C_{L,s}$. For $n > 0$ in rev/s, the thrust and torque coefficients $K_T$ and $K_Q$ are linear in the advance ratio $J_a = V_a/(n d_p)$,
-\begin{equation}
-\begin{aligned}
-  X_p &= \rho_w d_p^4\, n^2 K_T, & K_T &= 0.4566 - 0.4174\,J_a,\\
-  Q_p &= \rho_w d_p^5\, n^2 K_Q, & K_Q &= 0.0700 - 0.0585\,J_a,
-\end{aligned}
-\label{eq:thrust}
-\end{equation}
-where $d_p$ is the propeller diameter and $V_a = 0.944\sqrt{u^2 + v^2 + w^2}$ is the advance speed. The fin angles and the propeller speed follow their commands with first-order lags of time constants $T_\delta$ and $T_n$ and saturate at $\pm\delta_{\max}$ and $\pm n_{\max}$. The vehicle cruises at $n = 896$~rpm ($1.5$~m/s), follows the seafloor at a constant altitude with a depth autopilot, and is steered by a heading autopilot. Both autopilots use measured values only.
+where $\eta = [x, y, z, \phi, \theta, \psi]^\top$ is the position and attitude, $\nu = [u, v, w, p, q, r]^\top$ is the body-fixed velocity, $\mathbf{M}$ is the inertia matrix with the added mass, $\mathbf{C}$ is the Coriolis--centripetal matrix, $\mathbf{D}(\nu)\nu$ collects the damping, lift, and drag, $g$ is the restoring force, and $\tau$ is the force and moment produced by the rudder angle $\delta_r$, the stern-plane angle $\delta_s$, and the propeller speed $n$. All terms, including the propeller thrust, the fin forces, and the actuator lags and limits, follow an open-source implementation\footnote{\url{https://github.com/cybergalactic/PythonVehicleSimulator}} of the REMUS~100~\cite{allen2000propulsion}. The vehicle cruises at $1.5$~m/s ($n = 896$~rpm), follows the seafloor at a constant altitude with a depth autopilot, and is steered by a heading autopilot. Both autopilots use measured values only.
 
 \begin{table}
 \caption{Vehicle, simulation, and planner parameters. Biases and the DVL scale factor are $1\sigma$ values drawn once per run.}
@@ -141,9 +129,6 @@ where $d_p$ is the propeller diameter and $V_a = 0.944\sqrt{u^2 + v^2 + w^2}$ is
 \hline
 \textbf{Parameter} & \textbf{Value} \\ \hline
 Physics step / autopilots / navigation & $0.01$~s / $10$~Hz / $1$~Hz \\
-$\rho_w$ / propeller $d_p$, $t_d$, $\kappa$ & $1026$~kg/m$^3$ / $0.14$~m, $0.1$, $0.1$ \\
-Fin pair $A_f$ / $l_f$ / $C_{L,r}$, $C_{L,s}$ & $0.0133$~m$^2$ / $0.8$~m / $0.5$, $0.7$ \\
-Lags $T_\delta$ / $T_n$, limits $\delta_{\max}$ / $n_{\max}$ & $0.1$ / $1$~s, $15^\circ$ / $1525$~rpm \\
 Speed / altitude / $\sigma_0$ & $1.5$~m/s / $8$~m / $10$--$150$~m \\
 Altimeter rate / $\sigma_z$ & $1$~Hz / $0.3$~m \\
 DVL ($1200$~kHz): rate / noise & $2$~Hz / $0.35$~cm/s \\
@@ -169,7 +154,7 @@ Let $\bp_k = [x_k, y_k]^\top$ be the horizontal position at the $k$-th altimeter
   z_k = h(\bp_k + \bo_k) + v_k, \qquad v_k \sim \mathcal{N}(0, \sigma_z^2),
   \label{eq:measurement}
 \end{equation}
-where $\bo_k$ is the footprint offset determined from the measured attitude and range. A PF with particles $\{\bx_k^i, \omega_k^i\}_{i=1}^{N_p}$~\cite{arulampalam2002tutorial} propagates each particle by $\bx_{k}^i = \bx_{k-1}^i + \Delta\hat{\bp}_{k-1} + \boldsymbol{\zeta}^i$, $\boldsymbol{\zeta}^i \sim \mathcal{N}(\mathbf{0}, \sigma_q^2 I)$, where $\sigma_q$ accounts for the DR error without estimating the sensor biases, and reweights it as
+where $\bo_k$ is the footprint offset determined from the measured attitude and range. A PF with particles $\{\bx_k^i, \omega_k^i\}_{i=1}^{N_p}$ propagates each particle by $\bx_{k}^i = \bx_{k-1}^i + \Delta\hat{\bp}_{k-1} + \boldsymbol{\zeta}^i$, $\boldsymbol{\zeta}^i \sim \mathcal{N}(\mathbf{0}, \sigma_q^2 I)$, where $\sigma_q$ accounts for the DR error without estimating the sensor biases, and reweights it as
 \begin{equation}
   \omega_k^i \propto \omega_{k-1}^i \exp\!\Big( -\beta_k \frac{(z_k - h(\bx_k^i + \bo_k))^2}{2\sigma_L^2} \Big),
   \label{eq:pf}
@@ -302,7 +287,7 @@ For the rollouts, \eqref{eq:kinetics} is reduced to the horizontal plane ($w = p
   \mathbf{M}_h\dot{\nu}_h + \mathbf{C}_h(\nu_h)\nu_h + \mathbf{D}_h(\nu_h)\nu_h = \tau_h(\delta_r)
   \label{eq:horizontal}
 \end{equation}
-with $\nu_h = [u, v, r]^\top$ and the corresponding rows and columns of~\eqref{eq:kinetics} and~\eqref{eq:tau}. The reduction neglects the depth and attitude dynamics, which are weakly coupled with the steering of the slender hull and are regulated by the depth autopilot. Under random heading-rate sequences at constant depth, the rollout positions stayed close to those of the 6-DOF model over one replanning period and typically deviated by a few meters after the full horizon. Only the rollouts are reduced, whereas the vehicle itself is simulated with all six degrees of freedom (Section~\ref{sec:setup}).
+with $\nu_h = [u, v, r]^\top$ and the corresponding rows and columns of~\eqref{eq:kinetics}. The reduction neglects the depth and attitude dynamics, which are weakly coupled with the steering of the slender hull and are regulated by the depth autopilot. Under random heading-rate sequences at constant depth, the rollout positions stayed close to those of the 6-DOF model over one replanning period and typically deviated by a few meters after the full horizon. Only the rollouts are reduced, whereas the vehicle itself is simulated with all six degrees of freedom (Section~\ref{sec:setup}).
 
 The decision variable is a sequence of heading rates $U = (u_0, \ldots, u_{N-1})$ within $\pm r_{\max}$, each held for $\Delta t$, which the heading autopilot tracks as $r_{\mathrm{ref}} = u_i$ during step $i$ and $\psi_{\mathrm{ref}}(t) = \psi_0 + \int_0^t r_{\mathrm{ref}}\,dt'$. Each rollout starts from the measured velocities, is integrated with a $0.5$~s step, and is evaluated at the points $\bp_1, \ldots, \bp_T$ reached after each $\Delta t$. A rollout that passes within $r_a$ of the goal is terminated there. Otherwise, the path is completed by a straight segment to the goal, evaluated every $25$~m, so that every candidate is evaluated up to arrival.
 
@@ -344,7 +329,7 @@ and the cheaper of $\bar{U}$ and $U_{\mathrm{dir}}$ is executed. Its first comma
 \subsection{Simulation Setup}
 \label{sec:setup}
 \subsubsection{Simulator}
-The missions were simulated in Stonefish~1.6~\cite{cieslak2019stonefish} with the REMUS~100 dynamics model of Section~\ref{sec:problem}-A and the parameters of Table~\ref{tab:params}. The simulated seafloor was also the navigation map (no map error), and there were no currents. Each method was run on every route with six initial uncertainties, $\sigma_0 = 10$, $30$, $50$, $70$, $100$, and $150$~m, and with $33$ random seeds for each ($34$ at $50$ and $100$~m), i.e., $200$ runs per route. The seeds, which set the initial offset, all sensor errors, and the PF random streams, were shared by all methods. The few runs whose true start lay off the map were excluded.
+The missions were simulated in Stonefish~1.6~\cite{cieslak2019stonefish} with the REMUS~100 dynamics model of Section~\ref{sec:problem}-A and the parameters of Table~\ref{tab:params}. The simulated seafloor was also the navigation map (no map error), and there were no currents. Each method was run on every route with six initial uncertainties, $\sigma_0 = 10$, $30$, $50$, $70$, $100$, and $150$~m, and with $33$ random seeds for each ($34$ at $50$ and $100$~m), i.e., $200$ runs per route. The seeds, which set the initial offset, all sensor errors, and the PF random streams, were shared by all methods. In $7$ of the $2000$ runs of each method, the true start was drawn outside the map. These runs were counted as failures.
 
 \subsubsection{Routes}
 The ten routes (S1--S10) are $1.4$~km long, each on a $2$~km~$\times$~$2$~km crop of NOAA BlueTopo multibeam bathymetry\footnote{\url{https://nauticalcharts.noaa.gov/data/bluetopo.html}} at $5$~m resolution and at depths of $12$ to $63$~m (Table~\ref{tab:terrain}). The terrain comprises parallel stripes with an isolated outcrop (S1, Fig.~\ref{fig:terrains}), a channel between shallower banks (S2, S3, S6), a smooth seafloor bordered by an irregular sand-wave field (S4) or by rugged relief (S5), faint parallel stripes (S7, S10), patches of rough relief (S8), and a smooth slope bordered by steps (S9).
@@ -357,7 +342,7 @@ A run ends with a success, a false arrival, or a timeout (Section~\ref{sec:probl
 
 \begin{table}
   \centering
-  \caption{Outcomes over all routes and initial uncertainties ($1993$ runs per method). Success: arrival with a position error of at most $10$~m. False arrival: arrival according to the estimate, but with a larger error. Timeout: no arrival within $4700$~s. Left map: the vehicle drove off the map. Arrival time: median of the successful runs.}
+  \caption{Outcomes over all routes and initial uncertainties ($2000$ runs per method). Success: arrival with a position error of at most $10$~m. False arrival: arrival according to the estimate, but with a larger error. Timeout: no arrival within $4700$~s. Left map: the vehicle started ($7$ runs per method) or drove off the map. Arrival time: median of the successful runs.}
   \footnotesize
   \setlength{\tabcolsep}{4.5pt}
   \begin{tabular}{l r r r r r}
@@ -367,19 +352,19 @@ A run ends with a success, a false arrival, or a timeout (Section~\ref{sec:probl
     \textbf{Method} & \textbf{Success} & \makecell[r]{\textbf{False}\\\textbf{arrival}} & \textbf{Timeout} & \makecell[r]{\textbf{Left}\\\textbf{map}} & \makecell[r]{\textbf{Arrival}\\\textbf{time [s]}} \\
     \midrule
     \multicolumn{6}{l}{\textit{No information map}} \\
-    Straight-LOS     & $63.9$ & $35.5$ & $0$ & $0.6$ & $931$ \\
+    Straight-LOS     & $63.7$ & $35.4$ & $0$ & $1.0$ & $931$ \\
     \midrule
     \multicolumn{6}{l}{\textit{A* with each information map: planned once before departure}} \\
-    Fisher-A*        & $72.8$ & $24.2$ & $0$ & $3.0$ & $1051$ \\
-    Std-A*           & $78.8$ & $21.1$ & $0$ & $0.1$ & $1113$ \\
-    Entropy-A*       & $80.5$ & $19.5$ & $0$ & $0.1$ & $1117$ \\
-    AC-A*            & $74.0$ & $25.5$ & $0$ & $0.6$ & $1034$ \\
+    Fisher-A*        & $72.6$ & $24.1$ & $0$ & $3.4$ & $1051$ \\
+    Std-A*           & $78.6$ & $21.1$ & $0$ & $0.4$ & $1113$ \\
+    Entropy-A*       & $80.2$ & $19.4$ & $0$ & $0.4$ & $1117$ \\
+    AC-A*            & $73.7$ & $25.4$ & $0$ & $0.9$ & $1034$ \\
     \midrule
     \multicolumn{6}{l}{\textit{MPPI with each information map: replanned every $10$~s}} \\
-    Fisher-MPPI      & $93.3$ & $3.9$  & $2.8$  & $0$ & $1252$ \\
-    Std-MPPI         & $72.3$ & $11.9$ & $15.8$ & $0.1$ & $1241$ \\
-    Entropy-MPPI     & $73.7$ & $11.0$ & $15.3$ & $0$ & $1232$ \\
-    \textbf{AC-MPPI} & $\mathbf{98.9}$ & $1.0$  & $0.2$  & $0$ & $1308$ \\
+    Fisher-MPPI      & $93.0$ & $3.9$ & $2.8$ & $0.4$ & $1252$ \\
+    Std-MPPI         & $72.1$ & $11.9$ & $15.7$ & $0.4$ & $1241$ \\
+    Entropy-MPPI     & $73.4$ & $11.0$ & $15.3$ & $0.4$ & $1232$ \\
+    \textbf{AC-MPPI} & $\mathbf{98.6}$ & $1.0$ & $0.2$ & $0.4$ & $1308$ \\
     \bottomrule
   \end{tabular}
   \label{tab:overall}
@@ -396,7 +381,7 @@ The order of the MPPI planners follows the accuracy of their covariance predicti
 
 \begin{table*}
   \centering
-  \caption{Success rate [\%] per route over all initial uncertainties ($198$ to $200$ runs each, bold: best). Ambiguous share: fraction of the Fisher map's best nodes (lowest $3\%$ in expected error) whose expected error in the AC map exceeds $30$~m ($\sigma = 50$~m). The areas of S2, S3, and S6 overlap by $38$--$75\%$.}
+  \caption{Success rate [\%] per route over all initial uncertainties ($200$ runs each, bold: best). Ambiguous share: fraction of the Fisher map's best nodes (lowest $3\%$ in expected error) whose expected error in the AC map exceeds $30$~m ($\sigma = 50$~m). The areas of S2, S3, and S6 overlap by $38$--$75\%$.}
   \footnotesize
   \setlength{\tabcolsep}{3.6pt}
   \begin{tabular}{l l c c c c c c c c c c c}
@@ -407,14 +392,14 @@ The order of the MPPI planners follows the accuracy of their covariance predicti
     S2  & Golden Gate, CA         & $13$--$18$ & $73\%$ & $83.0$ & $78.5$ & $71.5$ & $83.0$ & $89.0$ & $88.5$ & $82.5$ & $83.5$ & $\mathbf{99.5}$ \\
     S3  & Golden Gate, CA         & $13$--$19$ & $65\%$ & $50.0$ & $37.5$ & $63.0$ & $63.0$ & $50.0$ & $93.0$ & $80.5$ & $85.5$ & $\mathbf{100}$ \\
     S4  & Long Isl.\ Sound, NY    & $22$--$32$ & $0\%$ & $48.5$ & $54.0$ & $78.0$ & $78.0$ & $52.5$ & $98.5$ & $40.0$ & $43.5$ & $\mathbf{99.0}$ \\
-    S5  & Off Georgia             & $21$--$25$ & $3\%$ & $60.1$ & $83.8$ & $90.4$ & $90.4$ & $60.1$ & $89.4$ & $88.9$ & $89.9$ & $\mathbf{98.5}$ \\
-    S6  & Golden Gate, CA         & $12$--$18$ & $49\%$ & $66.3$ & $92.0$ & $87.4$ & $84.9$ & $88.9$ & $96.0$ & $66.8$ & $71.4$ & $\mathbf{100}$ \\
-    S7  & Long Isl.\ Sound, NY    & $15$--$22$ & $63\%$ & $58.3$ & $56.3$ & $72.9$ & $72.9$ & $58.3$ & $\mathbf{97.0}$ & $81.9$ & $79.9$ & $96.0$ \\
-    S8  & New York Bight          & $23$--$26$ & $86\%$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $99.5$ & $\mathbf{100}$ \\
-    S9  & W of Key West, FL       & $50$--$54$ & $8\%$ & $77.4$ & $86.4$ & $\mathbf{99.0}$ & $\mathbf{99.0}$ & $92.0$ & $95.0$ & $21.1$ & $11.6$ & $97.5$ \\
+    S5  & Off Georgia             & $21$--$25$ & $3\%$ & $59.5$ & $83.0$ & $89.5$ & $89.5$ & $59.5$ & $88.5$ & $88.0$ & $89.0$ & $\mathbf{97.5}$ \\
+    S6  & Golden Gate, CA         & $12$--$18$ & $49\%$ & $66.0$ & $91.5$ & $87.0$ & $84.5$ & $88.5$ & $95.5$ & $66.5$ & $71.0$ & $\mathbf{99.5}$ \\
+    S7  & Long Isl.\ Sound, NY    & $15$--$22$ & $63\%$ & $58.0$ & $56.0$ & $72.5$ & $72.5$ & $58.0$ & $\mathbf{96.5}$ & $81.5$ & $79.5$ & $95.5$ \\
+    S8  & New York Bight          & $23$--$26$ & $86\%$ & $\mathbf{99.0}$ & $\mathbf{99.0}$ & $\mathbf{99.0}$ & $\mathbf{99.0}$ & $\mathbf{99.0}$ & $\mathbf{99.0}$ & $\mathbf{99.0}$ & $98.5$ & $\mathbf{99.0}$ \\
+    S9  & W of Key West, FL       & $50$--$54$ & $8\%$ & $77.0$ & $86.0$ & $\mathbf{98.5}$ & $\mathbf{98.5}$ & $91.5$ & $94.5$ & $21.0$ & $11.5$ & $97.0$ \\
     S10 & Long Isl.\ Sound, NY    & $23$--$26$ & $71\%$ & $58.0$ & $99.0$ & $91.5$ & $98.5$ & $95.5$ & $98.5$ & $99.0$ & $\mathbf{99.5}$ & $99.0$ \\
     \midrule
-    \multicolumn{4}{l}{All routes} & $63.9$ & $72.8$ & $78.8$ & $80.5$ & $74.0$ & $93.3$ & $72.3$ & $73.7$ & $\mathbf{98.9}$ \\
+    \multicolumn{4}{l}{All routes} & $63.7$ & $72.6$ & $78.6$ & $80.2$ & $73.7$ & $93.0$ & $72.1$ & $73.4$ & $\mathbf{98.6}$ \\
     \bottomrule
   \end{tabular}
   % Routes S8, S9, S10 are S16, S17, S18 in the data files (final_results).
