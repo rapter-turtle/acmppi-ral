@@ -344,7 +344,7 @@ and the cheaper of $\bar{U}$ and $U_{\mathrm{dir}}$ is executed. Its first comma
 \subsection{Simulation Setup}
 \label{sec:setup}
 \subsubsection{Simulator}
-The missions were simulated in Stonefish~1.6~\cite{cieslak2019stonefish} with the REMUS~100 dynamics model of Section~\ref{sec:problem}-A and the parameters of Table~\ref{tab:params}. The simulated seafloor was also the navigation map (no map error), and there were no currents. Each method made $100$ runs per route: $33$ random seeds, each at $\sigma_0 = 30$, $50$, and $70$~m, and one more seed at $50$~m. The seeds, which set the initial offset, all sensor errors, and the PF random streams, were shared by all methods. The same seeds were run again with $\sigma_0 = 10$, $100$, and $150$~m (Section~\ref{sec:sigma}), excluding the few runs whose true start lay off the map.
+The missions were simulated in Stonefish~1.6~\cite{cieslak2019stonefish} with the REMUS~100 dynamics model of Section~\ref{sec:problem}-A and the parameters of Table~\ref{tab:params}. The simulated seafloor was also the navigation map (no map error), and there were no currents. Each method was run on every route with six initial uncertainties, $\sigma_0 = 10$, $30$, $50$, $70$, $100$, and $150$~m, and with $33$ random seeds for each ($34$ at $50$ and $100$~m), i.e., $200$ runs per route. The seeds, which set the initial offset, all sensor errors, and the PF random streams, were shared by all methods. The few runs whose true start lay off the map were excluded.
 
 \subsubsection{Routes}
 The ten routes (S1--S10) are $1.4$~km long, each on a $2$~km~$\times$~$2$~km crop of NOAA BlueTopo multibeam bathymetry\footnote{\url{https://nauticalcharts.noaa.gov/data/bluetopo.html}} at $5$~m resolution and at depths of $12$ to $63$~m (Table~\ref{tab:terrain}). The terrain comprises parallel stripes with an isolated outcrop (S1, Fig.~\ref{fig:terrains}), a channel between shallower banks (S2, S3, S6), a smooth seafloor bordered by an irregular sand-wave field (S4) or by rugged relief (S5), faint parallel stripes (S7, S10), patches of rough relief (S8), and a smooth slope bordered by steps (S9).
@@ -357,7 +357,7 @@ A run ends with a success, a false arrival, or a timeout (Section~\ref{sec:probl
 
 \begin{table}
   \centering
-  \caption{Outcomes of the $1000$ runs per method (ten routes, $\sigma_0 = 30$, $50$, and $70$~m). Success: arrival with a position error of at most $10$~m. False arrival: arrival according to the estimate, but with a larger error. Timeout: no arrival within $4700$~s. Left map: the vehicle drove off the map. Arrival time: median of the successful runs.}
+  \caption{Outcomes over all routes and initial uncertainties ($1993$ runs per method). Success: arrival with a position error of at most $10$~m. False arrival: arrival according to the estimate, but with a larger error. Timeout: no arrival within $4700$~s. Left map: the vehicle drove off the map. Arrival time: median of the successful runs.}
   \footnotesize
   \setlength{\tabcolsep}{4.5pt}
   \begin{tabular}{l r r r r r}
@@ -367,19 +367,19 @@ A run ends with a success, a false arrival, or a timeout (Section~\ref{sec:probl
     \textbf{Method} & \textbf{Success} & \makecell[r]{\textbf{False}\\\textbf{arrival}} & \textbf{Timeout} & \makecell[r]{\textbf{Left}\\\textbf{map}} & \makecell[r]{\textbf{Arrival}\\\textbf{time [s]}} \\
     \midrule
     \multicolumn{6}{l}{\textit{No information map}} \\
-    Straight-LOS     & $59.6$ & $39.9$ & $0$ & $0.5$ & $933$ \\
+    Straight-LOS     & $63.9$ & $35.5$ & $0$ & $0.6$ & $931$ \\
     \midrule
     \multicolumn{6}{l}{\textit{A* with each information map: planned once before departure}} \\
-    Fisher-A*        & $71.7$ & $25.4$ & $0$ & $2.9$ & $1059$ \\
-    Std-A*           & $76.8$ & $23.2$ & $0$ & $0$   & $1138$ \\
-    Entropy-A*       & $77.5$ & $22.5$ & $0$ & $0$   & $1141$ \\
-    AC-A*            & $70.8$ & $28.7$ & $0$ & $0.5$ & $1031$ \\
+    Fisher-A*        & $72.8$ & $24.2$ & $0$ & $3.0$ & $1051$ \\
+    Std-A*           & $78.8$ & $21.1$ & $0$ & $0.1$ & $1113$ \\
+    Entropy-A*       & $80.5$ & $19.5$ & $0$ & $0.1$ & $1117$ \\
+    AC-A*            & $74.0$ & $25.5$ & $0$ & $0.6$ & $1034$ \\
     \midrule
     \multicolumn{6}{l}{\textit{MPPI with each information map: replanned every $10$~s}} \\
-    Fisher-MPPI      & $94.2$ & $2.7$  & $3.1$  & $0$ & $1281$ \\
-    Std-MPPI         & $71.8$ & $11.4$ & $16.8$ & $0$ & $1246$ \\
-    Entropy-MPPI     & $74.2$ & $10.7$ & $15.1$ & $0$ & $1250$ \\
-    \textbf{AC-MPPI} & $\mathbf{99.7}$ & $0.3$  & $0$    & $0$ & $1317$ \\
+    Fisher-MPPI      & $93.3$ & $3.9$  & $2.8$  & $0$ & $1252$ \\
+    Std-MPPI         & $72.3$ & $11.9$ & $15.8$ & $0.1$ & $1241$ \\
+    Entropy-MPPI     & $73.7$ & $11.0$ & $15.3$ & $0$ & $1232$ \\
+    \textbf{AC-MPPI} & $\mathbf{98.9}$ & $1.0$  & $0.2$  & $0$ & $1308$ \\
     \bottomrule
   \end{tabular}
   \label{tab:overall}
@@ -388,33 +388,33 @@ A run ends with a success, a false arrival, or a timeout (Section~\ref{sec:probl
 
 \subsection{Overall Performance}
 \label{sec:overall}
-% AC- vs. Fisher-MPPI: 58 runs succeeded only with AC-MPPI, 3 only with Fisher-MPPI. McNemar p < 1e-4 against every other method. Std- vs. Entropy-MPPI: p = 0.12.
+% AC- vs. Fisher-MPPI: 129 runs succeeded only with AC-MPPI, 18 only with Fisher-MPPI. McNemar p < 1e-20 against every other method. Std- vs. Entropy-MPPI: p = 0.20.
 AC-MPPI succeeded in nearly all runs (Table~\ref{tab:overall}) and significantly more often than every other method. Fisher-MPPI was the second best. Straight-LOS and the A* planners failed almost only by false arrival, whereas Std- and Entropy-MPPI, which did not differ significantly from each other, also timed out. The AC map did not help A*, probably because few places are informative at the initial belief and a sum of fixed edge costs cannot credit a detour over them with the contraction that persists afterwards.
 
-% From scripts/ral_prediction_accuracy.py (all 4000 MPPI tracks of the main runs): median factor 1.5 (AC), 2.3 (Fisher), about 3 (Std, Entropy).
+% From scripts/ral_prediction_accuracy.py (all 7972 MPPI tracks, six sigma0): median factor 1.5 (AC), 2.2 (Fisher), about 3 (Std, Entropy), same order at every sigma0.
 The order of the MPPI planners follows the accuracy of their covariance predictions. Replayed from the start along all recorded MPPI tracks, \eqref{eq:prediction} underestimated the PF uncertainty $\sqrt{\tr P}$ at the end of the horizon with every map, but least with the AC map, followed by the Fisher map and then the Std and Entropy maps.
 
 \begin{table*}
   \centering
-  \caption{Successful runs out of $100$ per route (bold: best). Ambiguous share: fraction of the Fisher map's best nodes (lowest $3\%$ in expected error) whose expected error in the AC map exceeds $30$~m ($\sigma = 50$~m). The areas of S2, S3, and S6 overlap by $38$--$75\%$.}
+  \caption{Success rate [\%] per route over all initial uncertainties ($198$ to $200$ runs each, bold: best). Ambiguous share: fraction of the Fisher map's best nodes (lowest $3\%$ in expected error) whose expected error in the AC map exceeds $30$~m ($\sigma = 50$~m). The areas of S2, S3, and S6 overlap by $38$--$75\%$.}
   \footnotesize
   \setlength{\tabcolsep}{3.6pt}
   \begin{tabular}{l l c c c c c c c c c c c}
     \toprule
     \textbf{Route} & \textbf{Site} & \textbf{Depth [m]} & \makecell{\textbf{Ambiguous}\\\textbf{share}} & \makecell{\textbf{Straight-}\\\textbf{LOS}} & \makecell{\textbf{Fisher-}\\\textbf{A*}} & \makecell{\textbf{Std-}\\\textbf{A*}} & \makecell{\textbf{Entropy-}\\\textbf{A*}} & \makecell{\textbf{AC-}\\\textbf{A*}} & \makecell{\textbf{Fisher-}\\\textbf{MPPI}} & \makecell{\textbf{Std-}\\\textbf{MPPI}} & \makecell{\textbf{Entropy-}\\\textbf{MPPI}} & \makecell{\textbf{AC-}\\\textbf{MPPI}} \\
     \midrule
-    S1  & Point Reyes, CA         & $58$--$63$ & $71\%$ & $29$ & $38$ & $29$ & $29$ & $38$ & $82$ & $59$ & $76$ & $\mathbf{100}$ \\
-    S2  & Golden Gate, CA         & $13$--$18$ & $73\%$ & $82$ & $77$ & $67$ & $79$ & $87$ & $87$ & $84$ & $85$ & $\mathbf{100}$ \\
-    S3  & Golden Gate, CA         & $13$--$19$ & $65\%$ & $46$ & $31$ & $52$ & $52$ & $46$ & $92$ & $77$ & $85$ & $\mathbf{100}$ \\
-    S4  & Long Isl.\ Sound, NY    & $22$--$32$ & $0\%$  & $43$ & $54$ & $80$ & $80$ & $52$ & $\mathbf{100}$ & $35$ & $38$ & $\mathbf{100}$ \\
-    S5  & Off Georgia             & $21$--$25$ & $3\%$  & $53$ & $78$ & $90$ & $90$ & $53$ & $91$ & $91$ & $92$ & $\mathbf{98}$ \\
-    S6  & Golden Gate, CA         & $12$--$18$ & $49\%$ & $63$ & $97$ & $84$ & $80$ & $97$ & $99$ & $66$ & $72$ & $\mathbf{100}$ \\
-    S7  & Long Isl.\ Sound, NY    & $15$--$22$ & $63\%$ & $51$ & $51$ & $66$ & $66$ & $51$ & $97$ & $83$ & $80$ & $\mathbf{100}$ \\
-    S8  & New York Bight          & $23$--$26$ & $86\%$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $99$ & $\mathbf{100}$ \\
-    S9  & W of Key West, FL       & $50$--$54$ & $8\%$  & $75$ & $91$ & $\mathbf{100}$ & $\mathbf{100}$ & $91$ & $95$ & $23$ & $15$ & $99$ \\
-    S10 & Long Isl.\ Sound, NY    & $23$--$26$ & $71\%$ & $54$ & $\mathbf{100}$ & $\mathbf{100}$ & $99$ & $93$ & $99$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ \\
+    S1  & Point Reyes, CA         & $58$--$63$ & $71\%$ & $38.0$ & $41.0$ & $35.0$ & $35.5$ & $53.5$ & $77.5$ & $62.5$ & $72.5$ & $\mathbf{99.5}$ \\
+    S2  & Golden Gate, CA         & $13$--$18$ & $73\%$ & $83.0$ & $78.5$ & $71.5$ & $83.0$ & $89.0$ & $88.5$ & $82.5$ & $83.5$ & $\mathbf{99.5}$ \\
+    S3  & Golden Gate, CA         & $13$--$19$ & $65\%$ & $50.0$ & $37.5$ & $63.0$ & $63.0$ & $50.0$ & $93.0$ & $80.5$ & $85.5$ & $\mathbf{100}$ \\
+    S4  & Long Isl.\ Sound, NY    & $22$--$32$ & $0\%$ & $48.5$ & $54.0$ & $78.0$ & $78.0$ & $52.5$ & $98.5$ & $40.0$ & $43.5$ & $\mathbf{99.0}$ \\
+    S5  & Off Georgia             & $21$--$25$ & $3\%$ & $60.1$ & $83.8$ & $90.4$ & $90.4$ & $60.1$ & $89.4$ & $88.9$ & $89.9$ & $\mathbf{98.5}$ \\
+    S6  & Golden Gate, CA         & $12$--$18$ & $49\%$ & $66.3$ & $92.0$ & $87.4$ & $84.9$ & $88.9$ & $96.0$ & $66.8$ & $71.4$ & $\mathbf{100}$ \\
+    S7  & Long Isl.\ Sound, NY    & $15$--$22$ & $63\%$ & $58.3$ & $56.3$ & $72.9$ & $72.9$ & $58.3$ & $\mathbf{97.0}$ & $81.9$ & $79.9$ & $96.0$ \\
+    S8  & New York Bight          & $23$--$26$ & $86\%$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{100}$ & $99.5$ & $\mathbf{100}$ \\
+    S9  & W of Key West, FL       & $50$--$54$ & $8\%$ & $77.4$ & $86.4$ & $\mathbf{99.0}$ & $\mathbf{99.0}$ & $92.0$ & $95.0$ & $21.1$ & $11.6$ & $97.5$ \\
+    S10 & Long Isl.\ Sound, NY    & $23$--$26$ & $71\%$ & $58.0$ & $99.0$ & $91.5$ & $98.5$ & $95.5$ & $98.5$ & $99.0$ & $\mathbf{99.5}$ & $99.0$ \\
     \midrule
-    \multicolumn{4}{l}{Total ($1000$)} & $596$ & $717$ & $768$ & $775$ & $708$ & $942$ & $718$ & $742$ & $\mathbf{997}$ \\
+    \multicolumn{4}{l}{All routes} & $63.9$ & $72.8$ & $78.8$ & $80.5$ & $74.0$ & $93.3$ & $72.3$ & $73.7$ & $\mathbf{98.9}$ \\
     \bottomrule
   \end{tabular}
   % Routes S8, S9, S10 are S16, S17, S18 in the data files (final_results).
@@ -444,21 +444,21 @@ The order of the MPPI planners follows the accuracy of their covariance predicti
 
 \subsection{Per-Route Analysis}
 \label{sec:route}
-AC-MPPI was the best method or tied for best on all routes except S9, where it was a single run behind Std- and Entropy-A* (Table~\ref{tab:terrain}). Each baseline, in contrast, fell short on some routes, e.g., the Fisher planners on S1 and S2 and Std- and Entropy-MPPI on S4 and S9. A high ambiguous share alone does not imply an advantage. On S8 and S10, Fisher-MPPI succeeded in nearly every run as well.
+AC-MPPI was the best method or tied for best on seven of the ten routes (Table~\ref{tab:terrain}). On S7, S9, and S10, it was slightly behind the best method, but the difference was not significant. Each baseline, in contrast, fell short on some routes, e.g., the Fisher planners on S1 and S2 and Std- and Entropy-MPPI on S4 and S9. A high ambiguous share alone does not imply an advantage. On S8 and S10, Fisher-MPPI succeeded in nearly every run as well.
 
 Figs.~\ref{fig:run} and~\ref{fig:runtime} show the runs of the MPPI planners on S1 for one seed. The Fisher, Std, and Entropy maps show the outcrop (region C in Fig.~\ref{fig:terrains}) but also rate the stripes along the direct route as informative. Their planners therefore head for the goal, where Std- and Entropy-MPPI arrive at a wrong position and Fisher-MPPI loiters until the time limit. At the initial belief, the AC map retains little more than the outcrop. AC-MPPI detours over it, as in most of its runs on S1, whereas no other method ever did, not even AC-A*. Its belief contracts sharply there, while those of the other planners remain much larger, and the stripes reappear in the AC map because the contracted belief can resolve them.
 
 \subsection{Arrival Time and Loitering}
 \label{sec:time}
-% Paired median arrival time, AC-MPPI minus Fisher-MPPI: all routes +12 s (95% CI [-10, 32] s), S1 -1470 s, S2 -1193 s, S9 +734 s, S10 +613 s.
+% Paired median arrival time, AC-MPPI minus Fisher-MPPI, all sigma0: all routes +26 s (bootstrap 95% CI [17, 38] s), S1 -1238 s, S2 -959 s, S9 +657 s, S10 +397 s.
 Fig.~\ref{fig:budget} shows how the success rate grows with the mission time. Straight-LOS and the A* planners led early, but AC-MPPI then overtook them and stayed ahead of every other method until the time limit. In the runs in which both succeeded, AC- and Fisher-MPPI arrived at about the same time in the median, but the difference depended on the route. Fisher-MPPI loitered near the goal on S1 (Fig.~\ref{fig:run}) and S2 and arrived considerably later there, whereas AC-MPPI did so on S9 and S10. On S9, the vehicle often kept circling around the goal although it was already localized. In an offline replay, the planner predicted a slightly smaller error at arrival after another detour than on the direct path, which the PF did not attain, and so planned the detour again. Std- and Entropy-MPPI loitered likewise, mostly on S4 and S9, probably because the cost~\eqref{eq:cost} ignores the accuracy that the filter can attain.
 
 \begin{figure}
   \centering
-  % Generated by scripts/ral_figures_stonefish.py fig5 (ten routes pooled).
+  % Generated by scripts/ral_figures_stonefish.py fig5 (ten routes and six sigma0 pooled).
   \includegraphics[width=\linewidth]{figs/fig5_time_budget.pdf}
   \vspace{-14pt}
-  \caption{Share of runs that had succeeded by each mission time, up to the time limit of $4700$~s. Of the A* planners, only the best, Entropy-A*, is shown.}
+  \caption{Share of all runs that had succeeded by each mission time, up to the time limit of $4700$~s. Of the A* planners, only the best, Entropy-A*, is shown.}
   \label{fig:budget}
   \vspace{-12pt}
 \end{figure}
