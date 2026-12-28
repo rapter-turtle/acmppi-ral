@@ -189,7 +189,7 @@ The vehicle starts at $\bp_0 = \bar{\bp}_0 + \mathbf{e}_0$, $\mathbf{e}_0 \sim \
 
 \subsection{Local Autocorrelation and the Offset Posterior}
 \label{sec:autocorr}
-The proposed measure asks whether the terrain would look different if the position estimate were wrong by a horizontal offset $\bd = [d_x, d_y]^\top$. It is computed in the four steps of Fig.~\ref{fig:steps}, shown there for windows at two locations of the same map, the S1 terrain of Fig.~\ref{fig:auv}. The first window lies on one of its parallel stripes (elongated terrain) and the second on its isolated outcrop (distinctive terrain).
+The proposed measure asks whether the terrain would look different if the position estimate were wrong by a horizontal offset $\bd = [d_x, d_y]^\top$. It is computed in the four steps of Fig.~\ref{fig:steps}, shown there for windows at two locations of the same map, the S1 terrain of Fig.~\ref{fig:auv}. The top window lies on one of its parallel stripes (elongated terrain) and the bottom window on its isolated outcrop (distinctive terrain).
 
 \textbf{Step 1: Shift the window.} The vehicle crosses a square window $\mathcal{W}(\bx)$ (black in Fig.~\ref{fig:steps}) with center $\bx$ and side length $\ell$. If the estimate is wrong by $\bd$, the measurements are compared with the map in the window shifted by $\bd$. In Fig.~\ref{fig:steps}, $\bd_1$ points along the elongated feature and $\bd_2$, of the same length, across it.
 
