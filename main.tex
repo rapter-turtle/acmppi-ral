@@ -102,7 +102,7 @@ The main contributions are as follows:
 
 \textbf{Sampling-based model predictive control (MPC).} MPPI samples perturbed control sequences, simulates each through the nonlinear dynamics, and updates the nominal sequence by the cost-weighted average of the perturbations~\cite{williams2017model}. It handles non-convex costs and lookups in two-dimensional cost maps~\cite{kim2022smooth, mohamed2022autonomous}, and its independent rollouts can run in parallel, permitting real-time replanning. Variants smooth the commands~\cite{kim2022smooth}, reshape the sampling distribution~\cite{mohamed2022autonomous, trevisan2024biased}, or account for disturbances~\cite{gandhi2021robust} and risk~\cite{mohamed2025chance}, and MPPI has been applied to AUVs~\cite{nicolay2023enhancing} and surface vessels~\cite{trevisan2024biased, ramkumarsudha2027mppi}.
 
-\textbf{Perception-aware planning.} Perception-aware MPC keeps a point of interest visible~\cite{falanga2018pampc}, and feature-visibility proxies guide exploration~\cite{shi2026perception}. Sampling-based MPC rewards lines of sight toward the goal~\cite{zhai2026pampi}, scores the exploration along each rollout~\cite{ramkumarsudha2027mppi}, penalizes target occlusion~\cite{masnavi2022visibility}, or bounds collision risk with open-loop robot and obstacle covariances~\cite{mohamed2025chance}. These terms model visibility, exploration, or collision risk, but not measurement ambiguity. AC-MPPI instead predicts the localization covariance along each rollout with an information model that discounts ambiguous measurements.
+\textbf{Perception-aware planning.} Feature-visibility proxies guide perception-aware exploration~\cite{shi2026perception}. Sampling-based MPC rewards lines of sight toward the goal~\cite{zhai2026pampi}, scores the exploration along each rollout~\cite{ramkumarsudha2027mppi}, penalizes target occlusion~\cite{masnavi2022visibility}, or bounds collision risk with open-loop robot and obstacle covariances~\cite{mohamed2025chance}. These terms model visibility, exploration, or collision risk, but not measurement ambiguity. AC-MPPI instead predicts the localization covariance along each rollout with an information model that discounts ambiguous measurements.
 
 % Fig. 2 appears on top of the page after this place, i.e., on the page on which Section IV-A begins.
 \begin{figure*}
@@ -126,7 +126,7 @@ The AUV is described by the 6-DOF model
 \begin{equation}
   \mathbf{M}\dot{\nu} + \mathbf{C}(\nu)\nu + \mathbf{D}(\nu)\nu + g(\eta) = \tau(\delta_r, \delta_s, n), \label{eq:kinetics}
 \end{equation}
-where $\eta = [x, y, z, \phi, \theta, \psi]^\top$ is the position and attitude, $\nu = [u, v, w, p, q, r]^\top$ is the body-fixed velocity, $\mathbf{M}$ is the inertia matrix with the added mass, $\mathbf{C}$ is the Coriolis--centripetal matrix, $\mathbf{D}(\nu)\nu$ collects the damping, lift, and drag, $g$ is the restoring force, and $\tau$ is the force and moment produced by the rudder angle $\delta_r$, the stern-plane angle $\delta_s$, and the propeller speed $n$. All terms, including the propeller thrust, the fin forces, and the actuator lags and limits, follow an open-source implementation\footnote{\url{https://github.com/cybergalactic/PythonVehicleSimulator}} of the REMUS~100~\cite{allen2000propulsion}. The vehicle cruises at $1.5$~m/s ($n = 896$~rpm), follows the seafloor at a constant altitude with a depth autopilot, and is steered by a heading autopilot. Both autopilots use measured values only.
+where $\eta = [x, y, z, \phi, \theta, \psi]^\top$ is the position and attitude, $\nu = [u, v, w, p, q, r]^\top$ is the body-fixed velocity, $\mathbf{M}$ is the inertia matrix with the added mass, $\mathbf{C}$ is the Coriolis--centripetal matrix, $\mathbf{D}(\nu)\nu$ collects the damping, lift, and drag, $g$ is the restoring force, and $\tau$ is the force and moment produced by the rudder angle $\delta_r$, the stern-plane angle $\delta_s$, and the propeller speed $n$. All terms, including the propeller thrust, the fin forces, and the actuator lags and limits, follow an open-source implementation\footnote{\url{https://github.com/cybergalactic/PythonVehicleSimulator}} of the REMUS~100. The vehicle cruises at $1.5$~m/s ($n = 896$~rpm), follows the seafloor at a constant altitude with a depth autopilot, and is steered by a heading autopilot. Both autopilots use measured values only.
 
 \subsection{Terrain-Referenced Navigation}
 Let $\bp_k = [x_k, y_k]^\top$ be the horizontal position at the $k$-th altimeter ping with period $T_p$. An inertial navigation system (INS) measures the attitude and heading $\hat{\Theta}$, and a DVL measures the body-fixed velocity $\hat{\mathbf{v}}$, so that DR estimates the displacement $\bp_{k+1} - \bp_k$ as $\Delta\hat{\bp}_k = \int_{t_k}^{t_k + T_p} \Pi R(\hat{\Theta})\hat{\mathbf{v}}\, dt$, where $R$ is the rotation to the local frame and $\Pi$ selects the horizontal components. Its error accumulates from the DVL noise and from constant DVL and INS errors. The altimeter measures the seafloor elevation $h(\cdot)$ of the prior map at its beam footprint,
@@ -271,7 +271,17 @@ Along each rollout, the covariance is predicted from the current PF covariance $
 \end{subequations}
 where $n_t = \xi_t / T_p$ is the number of pings in step $t$ of duration $\xi_t$, $\bs_0 = \mathbf{0}$ and $\bs_{\pm i} = \pm\sqrt{3\mu_i}\,\mathbf{a}_i$ are the sigma points of $P_0$ with eigenpairs $(\mu_i, \mathbf{a}_i)$, $c_0 = 1/3$, and $c_{\pm i} = 1/6$. The sigma points average the information over the region where the vehicle may be, so that a narrow feature that an offset vehicle would miss does not attract the planner. The belief size $\sigma_t$ is taken from the predicted covariance itself, so repetitive terrain contributes to~\eqref{eq:pred_d} only after the predicted belief has been narrowed by unambiguous terrain earlier along the same rollout.
 
-% Figs. 5 to 7 share one float, so that they always stand on the same page and in this order. A double-column float appears at the
+\begin{figure}
+  \centering
+  % Generated by scripts/ral_figures_stonefish.py terrains (S8, S9, S10 = S16, S17, S18 of final_results, each panel with its own depth range).
+  \includegraphics[width=\linewidth]{figs/fig_terrains.pdf}
+  \vspace{-14pt}
+  \caption{Terrain of the ten routes (dot: start, star: goal, dark: deep).}
+  \label{fig:routes}
+  \vspace{-12pt}
+\end{figure}
+
+% Figs. 6 to 8 share one float, so that they always stand on the same page and in this order. A double-column float appears at the
 % top of the page after its place in the source, so it is written about one page before the place where it should appear.
 \begin{figure*}[t]
   \centering
@@ -357,7 +367,7 @@ A* grid / $\lambda$ / guidance lookahead & $20$~m / $8$ / $80$~m \\
 \end{table}
 
 \subsubsection{Routes}
-The ten routes (S1--S10) are $1.4$~km long, each on a $2$~km~$\times$~$2$~km crop of NOAA BlueTopo bathymetry\footnote{\url{https://nauticalcharts.noaa.gov/data/bluetopo.html}} resampled to a $5$~m grid, at depths of $12$ to $63$~m. The terrain comprises parallel stripes with an isolated outcrop (S1, Fig.~\ref{fig:terrains}), a channel between shallower banks (S2, S3, and S6, whose crops overlap by $38$--$75\%$), a smooth seafloor bordered by an irregular sand-wave field (S4) or by rugged relief (S5), faint parallel stripes (S7, S10), patches of rough relief (S8), and a smooth slope with steps at the borders of adjacent surveys (S9). The stripes and the channel are ambiguous along their axis.
+The ten routes (S1--S10) are $1.4$~km long, each on a $2$~km~$\times$~$2$~km crop of NOAA BlueTopo bathymetry\footnote{\url{https://nauticalcharts.noaa.gov/data/bluetopo.html}} resampled to a $5$~m grid, at depths of $12$ to $63$~m. As Fig.~\ref{fig:routes} shows, the terrain comprises parallel stripes with an isolated outcrop (S1), a channel between shallower banks (S2, S3, and S6, whose crops overlap by $38$--$75\%$), a smooth seafloor bordered by an irregular sand-wave field (S4) or by rugged relief (S5), faint parallel stripes (S7, S10), patches of rough relief (S8), and a smooth slope (S9). The stripes and the channel are ambiguous along their axis. Several crops contain steps at the borders of adjacent surveys, most pronounced on S9.
 
 \begin{table}
   \centering
