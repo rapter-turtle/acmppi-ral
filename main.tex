@@ -370,7 +370,7 @@ A* grid / $\lambda$ / guidance lookahead & $20$~m / $8$ / $80$~m \\
 \end{table}
 
 \subsubsection{Routes}
-The ten routes (S1--S10) are $1.4$~km long, each on a $2$~km~$\times$~$2$~km crop of NOAA BlueTopo bathymetry\footnote{\url{https://nauticalcharts.noaa.gov/data/bluetopo.html}} resampled to a $5$~m grid, at depths of $12$--$63$~m. As Fig.~\ref{fig:routes} shows, the terrain comprises parallel stripes with an isolated outcrop off Point Reyes, CA (S1), a channel between shallower banks at the Golden Gate, CA (S2, S3, and S6, whose crops overlap by $38$--$75\%$), a smooth seafloor bordered by an irregular sand-wave field in Long Island Sound, NY (S4) or by rugged relief off Georgia (S5), faint parallel stripes in Long Island Sound (S7, S10), patches of rough relief in the New York Bight (S8), and a smooth slope west of Key West, FL (S9). The stripes and the channel are ambiguous along their axis. To quantify this, the ambiguous share of a route is the fraction of the best $3\%$ of the locations in the Fisher map at which the AC map predicts an error above $30$~m ($\sigma = 50$~m). Several crops contain steps at the borders of adjacent surveys, most pronounced on S9.
+The ten routes (S1--S10) are $1.4$~km long, each on a $2$~km~$\times$~$2$~km crop of NOAA BlueTopo bathymetry\footnote{\url{https://nauticalcharts.noaa.gov/data/bluetopo.html}} resampled to a $5$~m grid, at depths of $12$--$63$~m. As Fig.~\ref{fig:routes} shows, the terrain comprises parallel stripes with an isolated outcrop off Point Reyes, CA (S1), a channel between shallower banks at the Golden Gate, CA (S2, S3, and S6, whose crops overlap by $38$--$75\%$), a smooth seafloor bordered by an irregular sand-wave field in Long Island Sound, NY (S4) or by rugged relief off Georgia (S5), faint parallel stripes in Long Island Sound (S7, S10), patches of rough relief in the New York Bight (S8), and a smooth slope west of Key West, FL (S9). The stripes and the channel are ambiguous along their axis. Several crops contain steps at the borders of adjacent surveys, most pronounced on S9.
 
 \begin{table}
   \centering
@@ -412,7 +412,7 @@ Table~\ref{tab:overall} lists the nine compared methods, which differ in the pla
   \centering
   \caption{Success rate [\%] per route over all initial uncertainties.}
   \footnotesize
-  \setlength{\tabcolsep}{2.5pt}
+  \setlength{\tabcolsep}{2.9pt}
   \begin{tabular}{@{}l c c c c c c c c c c@{}}
     \toprule
     \textbf{Method}  & \textbf{S1} & \textbf{S2} & \textbf{S3} & \textbf{S4} & \textbf{S5} & \textbf{S6} & \textbf{S7} & \textbf{S8} & \textbf{S9} & \textbf{S10} \\
@@ -428,8 +428,6 @@ Table~\ref{tab:overall} lists the nine compared methods, which differ in the pla
     Std-MPPI         & 48.5 & 76.5 & 59.0 & 54.5 & 87.0 & 62.0 & 81.5 & \textbf{99.0} & 87.5 & 68.0 \\
     Entropy-MPPI     & 44.5 & 75.0 & 63.5 & 55.5 & 84.5 & 68.5 & 80.0 & \textbf{99.0} & 86.5 & 67.0 \\
     \textbf{AC-MPPI} & \textbf{99.5} & \textbf{99.5} & \textbf{100} & \textbf{99.0} & \textbf{97.5} & \textbf{99.5} & \textbf{95.5} & \textbf{99.0} & 97.0 & \textbf{99.0} \\
-    \midrule
-    Ambiguous share  & 71 & 73 & 65 & 0 & 3 & 49 & 63 & 86 & 8 & 71 \\
     \bottomrule
   \end{tabular}
   % 200 runs per method and route (six sigma0). Routes S8, S9, S10 are S16, S17, S18 in the data files (final_results). Digits in text mode: math digits are wider and would exceed the column.
@@ -456,7 +454,8 @@ Table~\ref{tab:terrain} therefore compares the information maps on each route. W
 With MPPI, in contrast, AC-MPPI had a clear advantage. It had the highest success rate on every route except S9, including ties on S8 and S10, whereas every other method was considerably less reliable on some routes. Before their false arrivals, Fisher-, Std-, and Entropy-MPPI predicted a covariance far smaller than that of the PF and proceeded to the goal while the position was still uncertain. This can be attributed to their maps, which overrate the terrain information, and to the lack of feedback from the PF covariance. AC-MPPI addresses both, since its map retains only the unambiguous information and its prediction starts from the PF covariance at every replanning.
 
 % From scripts/ral_prediction_accuracy.py (all 7972 MPPI tracks of Table III, six sigma0): PF / predicted sqrt(tr P) after 400 s, median 1.5 (AC), 2.3 (Fisher), 2.9 (Std, Entropy), same order of AC, Fisher, and Std/Entropy at every sigma0. S4: 1.3 (AC), 3.7 (Fisher), 4.1 (Std, Entropy). S8: 1.2 to 1.3 for all four maps.
-To compare the maps alone, \eqref{eq:prediction} was also replayed from $\sigma_0$ along all MPPI tracks without the PF covariance. In the median, the AC map underestimated the PF uncertainty at the horizon end least, and the Std and Entropy maps most. This also helps explain why the ambiguous share alone does not determine the advantage of AC-MPPI. On S8, which has the highest share, all maps predicted the uncertainty about equally well, and nearly all runs of every method succeeded. On S4, where the share is zero, the conventional maps still underestimated it far more than the AC map, and AC-MPPI was far more reliable than the other MPPI planners.
+% Spearman correlation over the ten routes between the lead of AC-MPPI over the other MPPI planners (mean of the three) and how much more their maps underestimate than the AC map: 0.93 (30 route-planner pairs: 0.80).
+To compare the maps alone, \eqref{eq:prediction} was also replayed from $\sigma_0$ along all MPPI tracks without the PF covariance. In the median, the AC map underestimated the PF uncertainty at the horizon end least, and the Std and Entropy maps most. Across the routes, the advantage of AC-MPPI over the other MPPI planners largely followed this accuracy. On S8, all maps predicted the uncertainty about equally well, and nearly all runs of every method succeeded. On S4, in contrast, the conventional maps underestimated it far more than the AC map, and AC-MPPI was far more reliable.
 
 % Paired median arrival time, AC-MPPI minus Fisher-MPPI, all sigma0: all routes +282 s (bootstrap 95% CI [261, 301] s), S9 +720 s, S7 +506 s, S10 +466 s, S8 +49 s. Minus Std-MPPI +256 s, minus Entropy-MPPI +261 s.
 This reliability required additional travel time. AC-MPPI had the longest median arrival time in Table~\ref{tab:overall}, since it collects information until its belief has contracted. The delay was largest on S9, where the already localized AC-MPPI often continued past the goal to an informative feature. In an offline replay, the cost~\eqref{eq:cost}, which neglects the attainable accuracy of the filter, predicted a slightly smaller error after this detour.
